@@ -101,20 +101,23 @@
             <RadzenColumn Size="12" SizeMD="6">
                 <div class="btn-toolbar d-flex justify-content-end">
                     
+                    @if (_currentUserService.CanUpdate("SMS_System_AdminTools"))
+                    {
+                        <RadzenButton Icon="settings"
+                                      Text="Notification Settings"
+                                      Click="@OpenEventBusSettingsAsync"
+                                      ButtonStyle="ButtonStyle.Base"
+                                      class="me-2"
+                                      Disabled="@_isProcessing" />
 
-                    <RadzenButton Icon="settings"
-                                 Text="Notification Settings"
-                                  Click="@OpenEventBusSettingsAsync"
-                                 ButtonStyle="ButtonStyle.Base"
-                                 class="me-2"
-                                 Disabled="@_isProcessing" />
-
-                    <RadzenButton Icon="account_tree"
-                                  Text="Event Bus Map"
-                                  Click="@OpenEventBusDesignMapAsync"
-                                  ButtonStyle="ButtonStyle.Base"
-                                  class="me-2"
-                                  Disabled="@_isProcessing" />
+                        <RadzenButton Icon="account_tree"
+                                      Text="Event Bus Map"
+                                      Click="@OpenEventBusDesignMapAsync"
+                                      ButtonStyle="ButtonStyle.Base"
+                                      class="me-2"
+                                      Disabled="@_isProcessing" />
+                    }
+                    
 
                     <RadzenButton Icon="refresh"
                                   Text="Refresh"
@@ -135,13 +138,16 @@
                                  ButtonStyle="ButtonStyle.Warning" 
                                  class="me-2"
                                  Disabled="@(_isProcessing)" /> *@
-
-                    <RadzenButton Icon="delete_sweep" 
-                                 Text="Clear Event Queue" 
-                                 Click="@ClearQueue" 
-                                 ButtonStyle="ButtonStyle.Danger" 
-                                 class="me-2"
-                                 Disabled="@(_isProcessing)" />
+                    @if (_currentUserService.CanDelete("SMS_System_NotificationManagement"))
+                    {
+                        <RadzenButton Icon="delete_sweep"
+                                      Text="Clear Event Queue"
+                                      Click="@ClearQueue"
+                                      ButtonStyle="ButtonStyle.Danger"
+                                      class="me-2"
+                                      Disabled="@(_isProcessing)" />
+                    }
+                    
                 </div>
             </RadzenColumn>
         </RadzenRow>
@@ -212,6 +218,7 @@
                 <RadzenDataGridColumn TItem="QueuedEvent" Title="Actions" Width="200px" Filterable="false" Sortable="false">
                     <Template Context="queuedEvent">
                         <div class="btn-group-sm">
+                            
                             <RadzenButton Icon="visibility"
                                           Size="ButtonSize.Small"
                                           ButtonStyle="ButtonStyle.Base"
@@ -220,31 +227,48 @@
 
                             @if (IsStatus(queuedEvent.Status, QueuedEventStatus.Pending))
                             {
-                                <RadzenButton Icon="arrow_forward"
-                                             Size="ButtonSize.Small" 
-                                             ButtonStyle="ButtonStyle.Success" 
-                                             Click="@(() => ExecuteQueueEvent(queuedEvent.QueueCode))"
-                                             Disabled="@_isProcessing"
-                                             Title="Execute Event"
-                                             class="me-1" />
+                                @if (_currentUserService.CanUpdate("SMS_System_NotificationManagement"))
+                                {
+                                    <RadzenButton Icon="arrow_forward"
+                                                  Size="ButtonSize.Small"
+                                                  ButtonStyle="ButtonStyle.Success"
+                                                  Click="@(() => ExecuteQueueEvent(queuedEvent.QueueCode))"
+                                                  Disabled="@_isProcessing"
+                                                  Title="Execute Event"
+                                                  class="me-1" />
+                                }
 
-                                <RadzenButton Icon="cancel" 
-                                             Size="ButtonSize.Small" 
-                                             ButtonStyle="ButtonStyle.Danger" 
-                                             Click="@(() => CancelQueueEvent(queuedEvent.QueueCode))"
-                                             Disabled="@_isProcessing"
-                                             Title="Cancel Event"
-                                             class="me-1" />
+                                @if (_currentUserService.CanDelete("SMS_System_NotificationManagement"))
+                                {
+                                    <RadzenButton Icon="cancel"
+                                                  Size="ButtonSize.Small"
+                                                  ButtonStyle="ButtonStyle.Danger"
+                                                  Click="@(() => CancelQueueEvent(queuedEvent.QueueCode))"
+                                                  Disabled="@_isProcessing"
+                                                  Title="Cancel Event"
+                                                  class="me-1" />
+
+                                }
+
+                                
 
                              @if (IsEventCategory(queuedEvent.EventCategory, EventCategory.IntegrationEvent) && string.Equals(queuedEvent.EventType, SMS_Domain.Enums.EventType.EmailNotification.Value, StringComparison.OrdinalIgnoreCase))
                                 {
-                                    <RadzenButton Icon="autorenew"
-                                                 Size="ButtonSize.Small"
-                                                 ButtonStyle="ButtonStyle.Warning"
-                                                 Click="@(() => RebuildQueuedEmailEvent(queuedEvent.QueueCode))"
-                                                 Disabled="@_isProcessing"
-                                                 Title="Rebuild Email Event"
-                                                 class="me-1" />
+                                    
+                                    @if (_currentUserService.CanCreate("SMS_System_NotificationManagement"))
+                                    {
+                                        <RadzenButton Icon="autorenew"
+                                                      Size="ButtonSize.Small"
+                                                      ButtonStyle="ButtonStyle.Warning"
+                                                      Click="@(() => RebuildQueuedEmailEvent(queuedEvent.QueueCode))"
+                                                      Disabled="@_isProcessing"
+                                                      Title="Rebuild Email Event"
+                                                      class="me-1" />
+                                    }
+
+
+
+
                                 }
 
                             }
@@ -252,25 +276,37 @@
                                  && IsEventCategory(queuedEvent.EventCategory, EventCategory.IntegrationEvent)
                                  && string.Equals(queuedEvent.EventType, SMS_Domain.Enums.EventType.EmailNotification.Value, StringComparison.OrdinalIgnoreCase))
                             {
-                                <RadzenButton Icon="autorenew"
-                                             Size="ButtonSize.Small"
-                                             ButtonStyle="ButtonStyle.Warning"
-                                             Click="@(() => RebuildQueuedEmailEvent(queuedEvent.QueueCode))"
-                                             Disabled="@_isProcessing"
-                                             Title="Rebuild Email Event"
-                                             class="me-1" />
+                                @if (_currentUserService.CanCreate("SMS_System_NotificationManagement"))
+                                {
+                                    <RadzenButton Icon="autorenew"
+                                                  Size="ButtonSize.Small"
+                                                  ButtonStyle="ButtonStyle.Warning"
+                                                  Click="@(() => RebuildQueuedEmailEvent(queuedEvent.QueueCode))"
+                                                  Disabled="@_isProcessing"
+                                                  Title="Rebuild Email Event"
+                                                  class="me-1" />
+                                }
+
+                                
                             }
                              else if (IsStatus(queuedEvent.Status, QueuedEventStatus.Processed)
                                  && IsEventCategory(queuedEvent.EventCategory, EventCategory.IntegrationEvent)
                                  && string.Equals(queuedEvent.EventType, SMS_Domain.Enums.EventType.EmailNotification.Value, StringComparison.OrdinalIgnoreCase))
                             {
-                                <RadzenButton Icon="replay" 
-                                             Size="ButtonSize.Small" 
-                                             ButtonStyle="ButtonStyle.Base" 
-                                             Click="@(() => ExecuteQueueEvent(queuedEvent.QueueCode))"
-                                             Disabled="@_isProcessing"
-                                             Title="Re-send Email"
-                                             class="me-1" />
+                                
+                                @if (_currentUserService.CanUpdate("SMS_System_NotificationManagement"))
+                                {
+                                    <RadzenButton Icon="replay"
+                                                  Size="ButtonSize.Small"
+                                                  ButtonStyle="ButtonStyle.Base"
+                                                  Click="@(() => ExecuteQueueEvent(queuedEvent.QueueCode))"
+                                                  Disabled="@_isProcessing"
+                                                  Title="Re-send Email"
+                                                  class="me-1" />
+                                }
+                                
+                                
+                               
                             }
 
                             

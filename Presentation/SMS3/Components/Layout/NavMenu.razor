@@ -178,7 +178,7 @@
                                     {
                                         <RadzenMenuItem Text="Notification Management" Value='"/SMSSystem/EventBus/QueueManager"' Icon="person"></RadzenMenuItem>
                                     }
-                                    @if (_currentUserService.CanRead("SMS_System_AuditLog") && _currentUserService.UserRoleName == "SMS ADMIN")
+                                    @if (_currentUserService.CanRead("SMS_System_AdminTools"))
                                     {
                                         <RadzenMenuItem Text="System Audit Log" Value='"/SMSSystem/AuditLog"' Icon="history"></RadzenMenuItem>
                                     }
