@@ -34,6 +34,7 @@ public partial class HazardReporting : ComponentBase, IDisposable
     [Inject] private IBaseEventBus _eventBus { get; set; } = default!;
     [Inject] private ILiveUpdatesPublisher _liveUpdatesPublisher { get; set; } = default!;
     [Inject] private INotificationHelper _notificationHelper { get; set; } = default!;
+    [Inject] private IReportGraphLockService _reportGraphLockService { get; set; } = default!;
 
     [Inject] private IJSRuntime _jsRuntime { get; set; } = default!;
     [Inject] private NavigationManager _navigation { get; set; } = default!;
@@ -309,22 +310,17 @@ public partial class HazardReporting : ComponentBase, IDisposable
                 return;
             }
 
-            var lockKey = LiveUpdateRecordLock.BuildKey(reportCode);
-            RecordLockStateStore.SetReleased(lockKey);
-
-            var envelope = new LiveUpdateEnvelope
+            if (_reportGraphLockService.TryGetOwnedOwnerToken(reportCode, out var ownerToken)
+                && !string.IsNullOrWhiteSpace(ownerToken))
             {
-                EventName = LiveUpdateEventNames.RecordEditReleased,
-                SourceModule = "HazardReporting",
-                OccurredOn = DateTime.Now,
-                ActorUserCode = _currentUserService.UserCode,
-                Severity = "Info",
-                Message = LiveUpdateRecordLockMessage.Build(lockKey, $"HazardReporting{reason}"),
-                EntityType = nameof(Report),
-                EntityCode = lockKey
-            };
-
-            await _liveUpdatesPublisher.PublishToApplicationUsersAsync(envelope);
+                await _reportGraphLockService.ReleaseAsync(
+                    reportCode,
+                    ownerToken,
+                    _currentUserService.UserCode,
+                    nameof(HazardReporting),
+                    nameof(Report),
+                    reason);
+            }
         }
         catch (Exception ex)
         {

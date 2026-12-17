@@ -76,7 +76,11 @@ public sealed class ReportGraphLockService : IReportGraphLockService
         var lockKey = LiveUpdateRecordLock.BuildKey(reportCode);
         if (RecordLockStateStore.IsLockKeyLocked(lockKey))
         {
-            return false;
+            if (!_leaseCoordinator.TryGetOwnerToken(lockKey, out var existingOwnerToken)
+                || !string.Equals(existingOwnerToken, ownerToken, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
         }
 
         await _leaseCoordinator.OnLockAcquiredAsync(

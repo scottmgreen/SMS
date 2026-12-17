@@ -41,6 +41,7 @@ public partial class HazardMitigation : ComponentBase, IDisposable
     private int _selectedTabIndex;
     private string _selectedHazardDescription = string.Empty;
     private string _selectedHazardCode = string.Empty;
+    private string? _lockOwnerToken;
 
     // Use the Domain Entity directly - NO MODELS!
     public Mitigation CurrentMitigation { get; set; } = new(new MitigationID(Guid.NewGuid().ToString()));
@@ -79,6 +80,13 @@ public partial class HazardMitigation : ComponentBase, IDisposable
     protected override async Task OnInitializedAsync()
     {
         await LoadDataAsync();
+
+        if (_isEditMode && !await TryAcquireReportLockAsync("Open"))
+        {
+            await _notificationHelper.ShowWarningAsync("This hazard mitigation is currently being edited by another session.");
+            _navigation.NavigateToSecure("/SMSListings/Mitigations");
+            return;
+        }
     }
 
     public void Dispose()
@@ -382,7 +390,36 @@ public partial class HazardMitigation : ComponentBase, IDisposable
 
     private string BuildCurrentSessionKey()
     {
-        return $"hazard-mitigation:{_currentUserService?.UserCode}:{GetHashCode()}";
+        return _lockOwnerToken ??= $"hazard-mitigation:{_currentUserService?.UserCode}:{GetHashCode()}";
+    }
+
+    private async Task<bool> TryAcquireReportLockAsync(string action)
+    {
+        var reportCode = ResolveReportCodeForLock(CurrentMitigation, RelatedHazard);
+        if (string.IsNullOrWhiteSpace(reportCode))
+        {
+            return false;
+        }
+
+        var lockKey = LiveUpdateRecordLock.BuildKey(reportCode);
+        if (RecordLockStateStore.IsLockKeyLocked(lockKey))
+        {
+            if (!_reportGraphLockService.TryGetOwnedOwnerToken(reportCode, out var ownerToken)
+                || string.IsNullOrWhiteSpace(ownerToken))
+            {
+                return false;
+            }
+
+            _lockOwnerToken = ownerToken;
+        }
+
+        return await _reportGraphLockService.TryAcquireAsync(
+            reportCode,
+            BuildCurrentSessionKey(),
+            _currentUserService?.UserCode,
+            nameof(HazardMitigation),
+            nameof(Mitigation),
+            action);
     }
 
     private static string? ResolveReportCodeForLock(Mitigation? mitigation, Hazard? hazard)

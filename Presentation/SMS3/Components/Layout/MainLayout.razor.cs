@@ -195,15 +195,9 @@ public partial class MainLayout
             return "Record lock state updated.";
         }
 
-        if (message.Contains("StaleTimeout", StringComparison.OrdinalIgnoreCase))
-        {
-            return "ACT: StaleTimeout | REC: n/a";
-        }
-
         var action = message.Split(';', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();
         var lockKey = LiveUpdateRecordLockMessage.TryExtractLockKey(message);
         var userCode = LiveUpdateRecordLockMessage.TryExtractUserCode(message);
-        var heartbeat = TryExtractHeartbeat(message);
 
         var recordCode = lockKey;
         if (!string.IsNullOrWhiteSpace(lockKey) && LiveUpdateRecordLock.TryGetReportCode(lockKey, out var reportCode))
@@ -228,35 +222,9 @@ public partial class MainLayout
             segments.Add($"UC: {userCode}");
         }
 
-        if (heartbeat.HasValue)
-        {
-            segments.Add($"HB: {(heartbeat.Value ? "1" : "0")}");
-        }
-
         return segments.Count == 0
             ? "Record lock state updated."
             : string.Join(" | ", segments);
-    }
-
-    private static bool? TryExtractHeartbeat(string message)
-    {
-        const string marker = "Heartbeat=";
-        var markerIndex = message.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-        if (markerIndex < 0)
-        {
-            return null;
-        }
-
-        var heartbeatValue = message[(markerIndex + marker.Length)..].Trim();
-        var delimiterIndex = heartbeatValue.IndexOf(';');
-        if (delimiterIndex >= 0)
-        {
-            heartbeatValue = heartbeatValue[..delimiterIndex].Trim();
-        }
-
-        return bool.TryParse(heartbeatValue, out var parsedValue)
-            ? parsedValue
-            : null;
     }
 
     public void Dispose()

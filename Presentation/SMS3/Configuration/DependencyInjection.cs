@@ -2,6 +2,7 @@ using Microsoft.FeatureManagement;
 using Microsoft.OpenApi;
 using Asp.Versioning.ApiExplorer;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 using SMS_Application.Interfaces;
@@ -114,6 +115,7 @@ public static class DependencyInjection
         services.AddScoped<ILiveUpdatesPublisher, LiveUpdatesPublisher>();
         services.AddScoped<IRecordLockLeaseCoordinator, RecordLockLeaseCoordinator>();
         services.AddScoped<IReportGraphLockService, ReportGraphLockService>();
+        services.AddScoped<CircuitHandler, RecordLockCircuitHandler>();
 
         // EventBus UI Event Handlers
         services.AddScoped<UIEventHandler>();

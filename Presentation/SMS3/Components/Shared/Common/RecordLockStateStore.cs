@@ -111,7 +111,6 @@ public sealed class RecordLockStore : IRecordLockStore
 
 public static class RecordLockStateStore
 {
-    public static TimeSpan LockStaleThreshold { get; } = TimeSpan.FromSeconds(60);
     private static readonly ConcurrentDictionary<string, RecordLockInfo> _fallbackLockedKeys = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object _fallbackSyncLock = new();
 
@@ -145,8 +144,6 @@ public static class RecordLockStateStore
 
     public static IReadOnlyCollection<string> GetLockedKeys()
     {
-        CleanupStaleLocks();
-
         var store = TryGetStore();
         if (store is null)
         {
@@ -166,8 +163,6 @@ public static class RecordLockStateStore
 
     public static IReadOnlyCollection<RecordLockInfo> GetActiveLocks()
     {
-        CleanupStaleLocks();
-
         var store = TryGetStore();
         if (store is null)
         {
@@ -249,8 +244,6 @@ public static class RecordLockStateStore
 
     public static bool IsLockKeyLocked(string? lockKey)
     {
-        CleanupStaleLocks();
-
         var store = TryGetStore();
         if (store is not null)
         {
@@ -265,60 +258,4 @@ public static class RecordLockStateStore
         return _fallbackLockedKeys.ContainsKey(lockKey!);
     }
 
-    private static void CleanupStaleLocks()
-    {
-        var staleBeforeUtc = DateTime.UtcNow.Subtract(LockStaleThreshold);
-
-        var fallbackStaleLocks = _fallbackLockedKeys
-            .Where(x => x.Value.LastHeartbeatUtc < staleBeforeUtc)
-            .Select(x => x.Value)
-            .ToList();
-
-        foreach (var staleLock in fallbackStaleLocks)
-        {
-            _fallbackLockedKeys.TryRemove(staleLock.LockKey, out _);
-            PublishStaleTimeoutRelease(staleLock.LockKey, staleLock.LockedByUserCode);
-        }
-
-        var store = ServiceLocator.Current?.GetService<IRecordLockStore>();
-        if (store is not RecordLockStore concreteStore)
-        {
-            return;
-        }
-
-        var staleStoreLocks = concreteStore.GetActiveLocks()
-            .Where(x => x.LastHeartbeatUtc < staleBeforeUtc)
-            .ToList();
-        var removedStoreKeys = concreteStore.RemoveStaleLocks(staleBeforeUtc);
-        foreach (var staleKey in removedStoreKeys)
-        {
-            var staleLock = staleStoreLocks.FirstOrDefault(x =>
-                string.Equals(x.LockKey, staleKey, StringComparison.OrdinalIgnoreCase));
-            PublishStaleTimeoutRelease(staleKey, staleLock?.LockedByUserCode);
-        }
-    }
-
-    private static void PublishStaleTimeoutRelease(string? lockKey, string? lockedByUserCode)
-    {
-        if (string.IsNullOrWhiteSpace(lockKey))
-        {
-            return;
-        }
-
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await EventBusDispatcher.DispatchNotificationAsync(
-                    NotificationSeverity.Info,
-                    LiveUpdateEventNames.RecordEditReleased,
-                    LiveUpdateRecordLockMessage.Build(lockKey!, "StaleTimeout"),
-                    3000,
-                    targetUserCode: lockedByUserCode);
-            }
-            catch
-            {
-            }
-        });
-    }
 }

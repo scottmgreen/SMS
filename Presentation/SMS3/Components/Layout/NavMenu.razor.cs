@@ -556,8 +556,6 @@ public partial class NavMenu
             _currentUserService?.UserCode,
             async (lockKey, isLocked, action) =>
             {
-                RecordLockStateStore.SetReleased(lockKey);
-
                 await EventBusDispatcher.DispatchNotificationAsync(
                     NotificationSeverity.Info,
                     LiveUpdateEventNames.RecordEditReleased,
@@ -595,7 +593,6 @@ public partial class NavMenu
             lockInfo.LockKey,
             async (lockKey, isLocked, action) =>
             {
-                RecordLockStateStore.SetReleased(lockKey);
                 await EventBusDispatcher.DispatchNotificationAsync(
                     NotificationSeverity.Info,
                     LiveUpdateEventNames.RecordEditReleased,
@@ -678,15 +675,7 @@ public partial class NavMenu
 
     private string GetLockStatusText(RecordLockInfo lockInfo)
     {
-        var expiresAtUtc = lockInfo.LastHeartbeatUtc.Add(RecordLockStateStore.LockStaleThreshold);
-        var remaining = expiresAtUtc - DateTime.UtcNow;
-
-        if (remaining <= TimeSpan.Zero)
-        {
-            return "Stale";
-        }
-
-        return $"Stale in {Math.Ceiling(remaining.TotalSeconds):0}s";
+        return "Active until explicitly released";
     }
 
     private bool IsCurrentSessionStillActive()

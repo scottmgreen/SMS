@@ -140,18 +140,16 @@ public partial class Investigations : ComponentBase, IDisposable
 
             _lockOwnerToken = ownerToken;
             _activeReportGraphLockKey = lockKey;
-            return true;
         }
 
         _activeReportGraphLockKey = lockKey;
-        await _reportGraphLockService.TryAcquireAsync(
+        return await _reportGraphLockService.TryAcquireAsync(
             reportCode,
             BuildCurrentSessionKey(),
             _currentUserService?.UserCode,
             nameof(Investigations),
             nameof(Investigation),
             action);
-        return true;
     }
 
     private async Task ReleaseActiveInvestigationLockAsync(string action)
@@ -190,24 +188,17 @@ public partial class Investigations : ComponentBase, IDisposable
 
     private async Task ReleaseLockKeyAsync(string lockKey, string action)
     {
-        try
-        {
-            var reportCode = LiveUpdateRecordLock.TryGetReportCode(lockKey, out var parsedReportCode)
-                ? parsedReportCode
-                : InvestigationEntity?.ReportCode;
+        var reportCode = LiveUpdateRecordLock.TryGetReportCode(lockKey, out var parsedReportCode)
+            ? parsedReportCode
+            : InvestigationEntity?.ReportCode;
 
-            await _reportGraphLockService.ReleaseAsync(
-                reportCode,
-                BuildCurrentSessionKey(),
-                _currentUserService?.UserCode,
-                nameof(Investigations),
-                nameof(Investigation),
-                action);
-        }
-        finally
-        {
-            RecordLockStateStore.SetReleased(lockKey);
-        }
+        await _reportGraphLockService.ReleaseAsync(
+            reportCode,
+            BuildCurrentSessionKey(),
+            _currentUserService?.UserCode,
+            nameof(Investigations),
+            nameof(Investigation),
+            action);
     }
 
     private string BuildCurrentSessionKey()

@@ -86,6 +86,7 @@ public partial class ReportProcessing : ComponentBase, IEventReceiver, IDisposab
     private string _activeRecordLockKey = string.Empty;
     private string _activeReportCode = string.Empty;
     private bool _holdRecordLockAcrossNavigation = false;
+    private string? _lockOwnerToken;
     [Inject] private IReportGraphLockService _reportGraphLockService { get; set; } = default!;
 
     private string _basicTextStyle = "font-size:smaller;font-weight: 600";
@@ -224,7 +225,32 @@ private async Task<bool> TryAcquireRecordLockAsync(string? reportCode, string ac
 
     var lockKey = LiveUpdateRecordLock.BuildKey(reportCode);
     var isStoreLocked = RecordLockStateStore.IsLockKeyLocked(lockKey);
-    if (_lockedRecordKeys.Contains(lockKey) || isStoreLocked)
+    if (_lockedRecordKeys.Contains(lockKey))
+    {
+        await _notificationHelper.ShowWarningAsync($"Report {reportCode} and related records are locked by another session.");
+        return false;
+    }
+
+    if (isStoreLocked)
+    {
+        if (!_reportGraphLockService.TryGetOwnedOwnerToken(reportCode, out var ownerToken)
+            || string.IsNullOrWhiteSpace(ownerToken))
+        {
+            await _notificationHelper.ShowWarningAsync($"Report {reportCode} and related records are locked by another session.");
+            return false;
+        }
+
+        _lockOwnerToken = ownerToken;
+    }
+
+    var acquired = await _reportGraphLockService.TryAcquireAsync(
+        reportCode,
+        BuildCurrentSessionKey(),
+        _currentUserService?.UserCode,
+        nameof(ReportProcessing),
+        nameof(Report),
+        action);
+    if (!acquired)
     {
         await _notificationHelper.ShowWarningAsync($"Report {reportCode} and related records are locked by another session.");
         return false;
@@ -233,13 +259,6 @@ private async Task<bool> TryAcquireRecordLockAsync(string? reportCode, string ac
     _activeRecordLockKey = lockKey;
     _activeReportCode = reportCode;
     _lockedRecordKeys.Add(lockKey);
-    await _reportGraphLockService.TryAcquireAsync(
-        reportCode,
-        BuildCurrentSessionKey(),
-        _currentUserService?.UserCode,
-        nameof(ReportProcessing),
-        nameof(Report),
-        action);
     return true;
 }
 
@@ -297,7 +316,7 @@ private async Task OnReportActionClicked(string? reportId, string navigationUrl,
 private string BuildCurrentSessionKey()
 {
     var userCode = _currentUserService?.UserCode ?? "unknown";
-    return $"report-processing:{userCode}:{GetHashCode()}";
+    return _lockOwnerToken ??= $"report-processing:{userCode}:{GetHashCode()}";
 }
 
     #region Data Loading

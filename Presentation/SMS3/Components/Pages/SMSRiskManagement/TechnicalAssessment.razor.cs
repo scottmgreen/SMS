@@ -315,19 +315,16 @@ public partial class TechnicalAssessment : ComponentBase, IDisposable
         {
             _lockOwnerToken = ownerToken;
             _activeReportLockKey = lockKey;
-            return true;
         }
 
         _activeReportLockKey = lockKey;
-        await _reportGraphLockService.TryAcquireAsync(
+        return await _reportGraphLockService.TryAcquireAsync(
             reportCode,
             BuildCurrentSessionKey(),
             _currentUserService?.UserCode,
             nameof(TechnicalAssessment),
             nameof(RiskAssessment),
             action);
-
-        return true;
     }
 
     private async Task ReleaseActiveReportLockAsync(string action)

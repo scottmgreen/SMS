@@ -41,15 +41,8 @@ public interface IRecordLockLeaseCoordinator
     void StopHeartbeat(string ownerToken);
 }
 
-public sealed class RecordLockLeaseCoordinator : IRecordLockLeaseCoordinator
+public sealed class RecordLockLeaseCoordinator : IRecordLockLeaseCoordinator, IDisposable
 {
-    private sealed class HeartbeatLease
-    {
-        public PeriodicTimer Timer { get; init; } = default!;
-        public CancellationTokenSource CancellationTokenSource { get; init; } = default!;
-    }
-
-    private readonly ConcurrentDictionary<string, HeartbeatLease> _leases = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, string> _ownedLockByOwnerToken = new(StringComparer.OrdinalIgnoreCase);
 
     public async Task OnLockAcquiredAsync(
@@ -64,9 +57,19 @@ public sealed class RecordLockLeaseCoordinator : IRecordLockLeaseCoordinator
             return;
         }
 
+        var previousOwnerTokens = _ownedLockByOwnerToken
+            .Where(x => string.Equals(x.Value, lockKey, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(x.Key, ownerToken, StringComparison.OrdinalIgnoreCase))
+            .Select(x => x.Key)
+            .ToArray();
+
+        foreach (var previousOwnerToken in previousOwnerTokens)
+        {
+            _ownedLockByOwnerToken.TryRemove(previousOwnerToken, out _);
+        }
+
         _ownedLockByOwnerToken[ownerToken] = lockKey;
         RecordLockStateStore.SetLocked(lockKey, userCode, DateTime.UtcNow);
-        StartHeartbeat(ownerToken, lockKey, userCode, publishAsync);
         await publishAsync(lockKey, true, action);
     }
 
@@ -82,7 +85,12 @@ public sealed class RecordLockLeaseCoordinator : IRecordLockLeaseCoordinator
             return;
         }
 
-        StopHeartbeat(ownerToken);
+        if (!_ownedLockByOwnerToken.TryGetValue(ownerToken, out var ownedLockKey)
+            || !string.Equals(ownedLockKey, lockKey, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
         _ownedLockByOwnerToken.TryRemove(ownerToken, out _);
         RecordLockStateStore.SetReleased(lockKey);
         await publishAsync(lockKey, false, action);
@@ -118,7 +126,6 @@ public sealed class RecordLockLeaseCoordinator : IRecordLockLeaseCoordinator
 
         foreach (var ownerToken in ownershipSnapshot.Select(x => x.Key).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            StopHeartbeat(ownerToken);
             _ownedLockByOwnerToken.TryRemove(ownerToken, out _);
         }
 
@@ -152,7 +159,6 @@ public sealed class RecordLockLeaseCoordinator : IRecordLockLeaseCoordinator
 
         foreach (var ownerToken in ownershipSnapshot.Select(x => x.Key).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            StopHeartbeat(ownerToken);
             _ownedLockByOwnerToken.TryRemove(ownerToken, out _);
         }
 
@@ -183,7 +189,6 @@ public sealed class RecordLockLeaseCoordinator : IRecordLockLeaseCoordinator
 
         foreach (var ownerToken in ownerTokens)
         {
-            StopHeartbeat(ownerToken);
             _ownedLockByOwnerToken.TryRemove(ownerToken, out _);
         }
 
@@ -193,82 +198,21 @@ public sealed class RecordLockLeaseCoordinator : IRecordLockLeaseCoordinator
 
     public void StopHeartbeat(string ownerToken)
     {
-        if (string.IsNullOrWhiteSpace(ownerToken))
-        {
-            return;
-        }
-
-        if (!_leases.TryRemove(ownerToken, out var lease))
-        {
-            return;
-        }
-
-        try
-        {
-            lease.CancellationTokenSource.Cancel();
-        }
-        catch
-        {
-        }
-
-        lease.Timer.Dispose();
-        lease.CancellationTokenSource.Dispose();
+        // Retained for source compatibility with existing page disposal paths.
     }
 
-    private void StartHeartbeat(
-        string ownerToken,
-        string lockKey,
-        string? userCode,
-        Func<string, bool, string, Task> publishAsync)
+    public void Dispose()
     {
-        StopHeartbeat(ownerToken);
+        var ownedLockKeys = _ownedLockByOwnerToken.Values
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
-        if (string.IsNullOrWhiteSpace(ownerToken))
+        _ownedLockByOwnerToken.Clear();
+
+        foreach (var lockKey in ownedLockKeys)
         {
-            return;
+            RecordLockStateStore.SetReleased(lockKey);
         }
-
-        var lease = new HeartbeatLease
-        {
-            CancellationTokenSource = new CancellationTokenSource(),
-            Timer = new PeriodicTimer(TimeSpan.FromSeconds(15))
-        };
-
-        _leases[ownerToken] = lease;
-
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                while (await lease.Timer.WaitForNextTickAsync().ConfigureAwait(false))
-                {
-                    if (lease.CancellationTokenSource.IsCancellationRequested)
-                    {
-                        break;
-                    }
-
-                    RecordLockStateStore.SetLocked(lockKey, userCode, DateTime.UtcNow);
-
-                    try
-                    {
-                        await publishAsync(lockKey, true, "Heartbeat").ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException) when (lease.CancellationTokenSource.IsCancellationRequested)
-                    {
-                        break;
-                    }
-                    catch
-                    {
-                        // A transient notification failure must not stop the lock heartbeat.
-                    }
-                }
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (ObjectDisposedException)
-            {
-            }
-        });
     }
 }

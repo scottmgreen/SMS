@@ -129,18 +129,16 @@ public partial class ReportValidation : ComponentBase
 
             _lockOwnerToken = ownerToken;
             _activeValidationLockKey = lockKey;
-            return true;
         }
 
         _activeValidationLockKey = lockKey;
-        await _reportGraphLockService.TryAcquireAsync(
+        return await _reportGraphLockService.TryAcquireAsync(
             ReportId,
             BuildCurrentSessionKey(),
             _currentUserService?.UserCode,
             nameof(ReportValidation),
             nameof(Report),
             action);
-        return true;
     }
 
     private async Task ReleaseActiveValidationLockAsync(string action)

@@ -39,15 +39,14 @@ public static class LiveUpdateRecordLockMessage
 {
     private const string LockKeyMarker = "LockKey=";
     private const string UserCodeMarker = "UserCode=";
-    private const string HeartbeatMarker = "Heartbeat=";
 
-    public static string Build(string lockKey, string action, string? actorUserCode = null, bool isHeartbeat = false)
+    public static string Build(string lockKey, string action, string? actorUserCode = null)
     {
         var userCodePart = string.IsNullOrWhiteSpace(actorUserCode)
             ? string.Empty
             : $";{UserCodeMarker}{actorUserCode.Trim()}";
 
-        return $"{action};{LockKeyMarker}{lockKey}{userCodePart};{HeartbeatMarker}{isHeartbeat}";
+        return $"{action};{LockKeyMarker}{lockKey}{userCodePart}";
     }
 
     public static string? TryExtractLockKey(string? message)
