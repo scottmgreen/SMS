@@ -1115,7 +1115,7 @@ public partial class AddHazardDialog : ComponentBase, IDisposable
                         HazardCode = hazard.Code,
                         ReportCode = hazard.ReportCode ?? string.Empty,
                         FileName = attachedFile.FileName,
-                        FileType = Path.GetExtension(attachedFile.FileName)?.TrimStart('.') ?? "unknown",
+                        FileType = Path.GetExtension(attachedFile.FileName)?.TrimStart('.').ToLowerInvariant() ?? "unknown",
                         ContentType = attachedFile.ContentType ?? "application/octet-stream",
                         FileSizeBytes = attachedFile.Size,
                         StorageType = "Database",
@@ -1125,6 +1125,7 @@ public partial class AddHazardDialog : ComponentBase, IDisposable
                         UploadedDate = DateTime.Now,
                         IsActive = true,
                         IsConfidential = false,
+                         Category = HazardFileCategory.InternalSubmitted,
                         Description = string.IsNullOrWhiteSpace(attachedFile.Description)
                             ? null
                             : attachedFile.Description.Trim()

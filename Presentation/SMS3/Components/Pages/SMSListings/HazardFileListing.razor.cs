@@ -259,7 +259,7 @@ public partial class HazardFileListing : ComponentBase, IEventReceiver, IDisposa
         _editHazardCode = file.HazardCode ?? string.Empty;
         _editReportCode = file.ReportCode ?? string.Empty;
         _editDescription = file.Description ?? string.Empty;
-        _editCategory = file.Category ?? string.Empty;
+        _editCategory = file.Category?.Value ?? string.Empty;
         _editIsConfidential = file.IsConfidential;
         _showEditModal = true;
     }
@@ -299,7 +299,7 @@ public partial class HazardFileListing : ComponentBase, IEventReceiver, IDisposa
             fileToUpdate.HazardCode = _editHazardCode.Trim();
             fileToUpdate.ReportCode = string.IsNullOrWhiteSpace(_editReportCode) ? null : _editReportCode.Trim();
             fileToUpdate.Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription.Trim();
-            fileToUpdate.Category = string.IsNullOrWhiteSpace(_editCategory) ? null : _editCategory.Trim();
+            fileToUpdate.Category = HazardFileCategory.FromValueOrNull(_editCategory);
             fileToUpdate.IsConfidential = _editIsConfidential;
             fileToUpdate.UpdatedDate = DateTime.Now;
 
@@ -347,7 +347,8 @@ public partial class HazardFileListing : ComponentBase, IEventReceiver, IDisposa
         {
             { "HazardCode", string.Empty },
             { "ReportCode", string.Empty },
-            { "InvestigationCode", string.Empty }
+            { "InvestigationCode", string.Empty },
+            { "AllowCategorySelection", true }
         };
 
         var result = await _dialogService.OpenAsync<SMS3.Components.Pages.SMSRiskManagement.Components.UploadFileDialog>(
@@ -463,6 +464,7 @@ public partial class HazardFileListing : ComponentBase, IEventReceiver, IDisposa
                 UploadedDate = DateTime.Now,
                 CreatedBy = currentUserCode,
                 CreatedDate = DateTime.Now,
+                Category = HazardFileCategory.InternalSubmitted,
                 IsActive = true
             };
 
@@ -687,7 +689,7 @@ public partial class HazardFileListing : ComponentBase, IEventReceiver, IDisposa
                             query = ApplyStringFilter(query, f => f.UploadedBy, filterValue, filterOperator);
                             break;
                         case "category":
-                            query = ApplyStringFilter(query, f => f.Category, filterValue, filterOperator);
+                            query = ApplyStringFilter(query, f => f.Category == null ? string.Empty : f.Category.Value, filterValue, filterOperator);
                             break;
                         case "filesizebytes":
                             if (long.TryParse(filter.FilterValue?.ToString(), out var sizeValue))
@@ -742,8 +744,7 @@ public partial class HazardFileListing : ComponentBase, IEventReceiver, IDisposa
 
     private static string GetFileTypeFromName(string fileName)
     {
-        var extension = Path.GetExtension(fileName)?.TrimStart('.').ToLowerInvariant();
-        return string.IsNullOrWhiteSpace(extension) ? "other" : extension;
+        return HazardFileType.FromFileName(fileName).Value;
     }
 
     /// <summary>
@@ -821,7 +822,7 @@ public partial class HazardFileListing : ComponentBase, IEventReceiver, IDisposa
                 "filetype" => isDescending ? query.OrderByDescending(f => f.FileType ?? "") : query.OrderBy(f => f.FileType ?? ""),
                 "description" => isDescending ? query.OrderByDescending(f => f.Description ?? "") : query.OrderBy(f => f.Description ?? ""),
                 "uploadedby" => isDescending ? query.OrderByDescending(f => f.UploadedBy ?? "") : query.OrderBy(f => f.UploadedBy ?? ""),
-                "category" => isDescending ? query.OrderByDescending(f => f.Category ?? "") : query.OrderBy(f => f.Category ?? ""),
+                "category" => isDescending ? query.OrderByDescending(f => f.Category == null ? string.Empty : f.Category.Value) : query.OrderBy(f => f.Category == null ? string.Empty : f.Category.Value),
                 "filesizebytes" => isDescending ? query.OrderByDescending(f => f.FileSizeBytes) : query.OrderBy(f => f.FileSizeBytes),
                 "uploadeddate" => isDescending ? query.OrderByDescending(f => f.UploadedDate) : query.OrderBy(f => f.UploadedDate),
                 "createddate" => isDescending ? query.OrderByDescending(f => f.CreatedDate) : query.OrderBy(f => f.CreatedDate),
@@ -975,16 +976,16 @@ public partial class HazardFileListing : ComponentBase, IEventReceiver, IDisposa
     }
 
     public static bool IsImageFile(string? fileType) =>
-        !string.IsNullOrEmpty(fileType) && (fileType.ToLower() is "jpg" or "jpeg" or "png" or "gif" or "bmp" or "webp");
+        HazardFileType.FromValueOrNull(fileType) == HazardFileType.Image;
 
     public static bool IsPdfFile(string? fileType) =>
-        !string.IsNullOrEmpty(fileType) && fileType.ToLower() == "pdf";
+        HazardFileType.FromValueOrNull(fileType) == HazardFileType.Pdf;
 
     public static bool IsTextFile(string? fileType) =>
-        !string.IsNullOrEmpty(fileType) && (fileType.ToLower() is "txt" or "csv" or "log" or "xml" or "json");
+        HazardFileType.FromValueOrNull(fileType) == HazardFileType.Text;
 
     public static bool IsVideoFile(string? fileType) =>
-        !string.IsNullOrEmpty(fileType) && (fileType.ToLower() is "mp4" or "avi" or "mov" or "wmv" or "webm");
+        HazardFileType.FromValueOrNull(fileType) == HazardFileType.Video;
 
     public static string GetMimeType(string? fileType)
     {

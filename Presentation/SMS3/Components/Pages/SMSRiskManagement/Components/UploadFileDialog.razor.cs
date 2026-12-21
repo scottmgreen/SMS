@@ -3,6 +3,7 @@ using SMS3.Components.Pages.SMSRiskManagement.Models;
 using SMS3.Configuration;
 using SMS3.Configuration.Extensions;
 using Microsoft.Extensions.Configuration;
+using SMS_Domain.Enums;
 
 namespace SMS3.Components.Pages.SMSRiskManagement.Components;
 
@@ -22,6 +23,7 @@ public partial class UploadFileDialog : ComponentBase
     [Parameter] public string InvestigationCode { get; set; } = default!;
     [Parameter] public string? ReportCode { get; set; }
     [Parameter] public string? FileCategory { get; set; }
+    [Parameter] public bool AllowCategorySelection { get; set; }
     #endregion
 
     #region State Properties
@@ -38,6 +40,14 @@ public partial class UploadFileDialog : ComponentBase
     private string UploadReportCode { get; set; } = string.Empty;
     private bool IsHazardCodeReadOnly => !string.IsNullOrWhiteSpace(HazardCode);
     private bool IsReportCodeReadOnly => !string.IsNullOrWhiteSpace(ReportCode);
+    private HazardFileCategory? SelectedCategory => HazardFileCategory.FromValueOrNull(FileCategory);
+    private bool IsCategoryReadOnly => SelectedCategory is not null;
+    private IEnumerable<HazardFileCategory> CategoryOptions => HazardFileCategory.GetAllValues();
+    private string SelectedCategoryValue
+    {
+        get => SelectedCategory?.Value ?? string.Empty;
+        set => FileCategory = value;
+    }
     #endregion
 
     #region Computed Properties
@@ -200,7 +210,8 @@ public partial class UploadFileDialog : ComponentBase
         return !string.IsNullOrWhiteSpace(UploadHazardCode)
             && !string.IsNullOrWhiteSpace(UploadReportCode)
             && AttachedFiles.Any()
-            && !HasMissingFileDescriptions;
+            && !HasMissingFileDescriptions
+            && (!AllowCategorySelection || SelectedCategory is not null);
     }
 
     private string GetValidationMessage()
@@ -209,6 +220,7 @@ public partial class UploadFileDialog : ComponentBase
         if (string.IsNullOrWhiteSpace(UploadHazardCode)) return "Hazard ID is required";
         if (!AttachedFiles.Any()) return "Please select at least one file";
         if (HasMissingFileDescriptions) return "Each attached file requires a description";
+        if (AllowCategorySelection && SelectedCategory is null) return "File category is required";
 
         return "Ready to upload";
     }
@@ -277,7 +289,7 @@ public partial class UploadFileDialog : ComponentBase
                         UploadedDate = DateTime.Now,
                         IsActive = true,
                         Description = file.Description?.Trim(),
-                         Category = string.IsNullOrWhiteSpace(FileCategory) ? "Evidence" : FileCategory.Trim()
+                         Category = SelectedCategory ?? HazardFileCategory.InternalSubmitted
                     };
 
                     // Send CreateHazardFileCommand
@@ -376,51 +388,17 @@ public partial class UploadFileDialog : ComponentBase
     #region File Type Helpers
     private string GetFileTypeFromExtension(string fileName)
     {
-        var extension = Path.GetExtension(fileName)?.ToLowerInvariant();
-        return extension switch
-        {
-            ".pdf" => "PDF",
-            ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp" => "Image",
-            ".mp4" or ".avi" or ".mov" or ".wmv" or ".flv" or ".webm" => "Video",
-            ".mp3" or ".wav" or ".m4a" or ".aac" or ".ogg" => "Audio",
-            ".doc" or ".docx" => "Document",
-            ".xls" or ".xlsx" => "Spreadsheet",
-            ".txt" or ".rtf" => "Text",
-            ".zip" or ".rar" or ".7z" => "Archive",
-            _ => "Other"
-        };
+        return HazardFileType.FromFileName(fileName).Value;
     }
 
     private string GetFileIcon(string fileName)
     {
-        return GetFileTypeFromExtension(fileName) switch
-        {
-            "PDF" => "picture_as_pdf",
-            "Image" => "image",
-            "Video" => "videocam",
-            "Audio" => "audiotrack",
-            "Document" => "description",
-            "Spreadsheet" => "grid_on",
-            "Text" => "text_snippet",
-            "Archive" => "archive",
-            _ => "insert_drive_file"
-        };
+        return HazardFileType.FromFileName(fileName).Icon;
     }
 
     private string GetFileIconColor(string fileName)
     {
-        return GetFileTypeFromExtension(fileName) switch
-        {
-            "PDF" => "#d32f2f",
-            "Image" => "#388e3c",
-            "Video" => "#1976d2",
-            "Audio" => "#f57c00",
-            "Document" => "#7b1fa2",
-            "Spreadsheet" => "#388e3c",
-            "Text" => "#616161",
-            "Archive" => "#795548",
-            _ => "#757575"
-        };
+        return HazardFileType.FromFileName(fileName).IconColor;
     }
 
     private string GetFileTypeDisplay(string fileName)

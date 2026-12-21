@@ -3,6 +3,7 @@
 @using Radzen
 @using Radzen.Blazor
 @using SMS_Domain.Entities
+@using SMS_Domain.Enums
 
 <PageTitle>Hazard Files</PageTitle>
 <PageHeader Title="Hazard Report Attached File Listing"
@@ -91,9 +92,9 @@
                 </div>
             </Template>
         </RadzenDataGridColumn>
-        <RadzenDataGridColumn TItem="HazardFile" Property="FileSizeBytes" Title="Size" Width="100px">
+        <RadzenDataGridColumn TItem="HazardFile" Property="Category" Title="Category" Width="150px">
             <Template Context="file">
-                @FormatFileSize(file.FileSizeBytes)
+                @(file.Category?.Name ?? "Uncategorized")
             </Template>
         </RadzenDataGridColumn>
         <RadzenDataGridColumn TItem="HazardFile" Property="UploadedBy" Title="Uploaded By" Width="150px">
@@ -373,7 +374,11 @@
                     <RadzenRow Gap="1rem" class="mt-2">
                         <RadzenColumn Size="12">
                             <RadzenFormField Text="Category" Variant="Variant.Outlined" AllowFloatingLabel="false" Style="width: 100%;">
-                                <RadzenTextBox @bind-Value="_editCategory" Style="width: 100%;" />
+                                <RadzenDropDown @bind-Value="_editCategory"
+                                                Data="@HazardFileCategory.GetAllValues()"
+                                                TextProperty="Name"
+                                                ValueProperty="Value"
+                                                Style="width: 100%;" />
                             </RadzenFormField>
                         </RadzenColumn>
                     </RadzenRow>

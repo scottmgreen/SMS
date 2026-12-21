@@ -976,13 +976,15 @@ public partial class HazardReporting : ComponentBase, IDisposable
             if (filesResult.IsSuccess && filesResult.Value is not null)
             {
                 AttachedFiles = filesResult.Value
-                    .Where(f => !string.IsNullOrWhiteSpace(f.FileName))
+                    .Where(f => !string.IsNullOrWhiteSpace(f.FileName)
+                        && (f.Category == HazardFileCategory.ExternalSubmitted
+                            || f.Category == HazardFileCategory.InternalSubmitted))
                     .Select(f => new AttachedFile
                     {
                         Code = f.Code,
                         FileName = f.FileName,
                         Description = f.Description,
-                        Category = f.Category,
+                        Category = f.Category?.Value,
                         IsConfidential = f.IsConfidential,
                         FileSizeBytes = f.FileSizeBytes,
                         Size = f.FileSizeBytes,
@@ -2195,7 +2197,7 @@ public partial class HazardReporting : ComponentBase, IDisposable
                             ReportCode = hazard.ReportCode ?? string.Empty,
                             FileName = attachedFile.FileName,
                             Description = attachedFile.Description,
-                            FileType = Path.GetExtension(attachedFile.FileName)?.TrimStart('.') ?? "unknown",
+                            FileType = Path.GetExtension(attachedFile.FileName)?.TrimStart('.').ToLowerInvariant() ?? "unknown",
                             ContentType = attachedFile.ContentType ?? "application/octet-stream",
                             FileSizeBytes = attachedFile.Size,
                             StorageType = "Database",
@@ -2207,6 +2209,7 @@ public partial class HazardReporting : ComponentBase, IDisposable
                             UploadedDate = DateTime.Now,
                             IsActive = true,
                             IsConfidential = HazardReport.IsAnonymous
+                            ,Category = HazardFileCategory.InternalSubmitted
                         };
 
                         var createHazardFileCommand = new CreateHazardFileCommand(hazardFile);

@@ -344,9 +344,10 @@ public partial class Investigations : ComponentBase, IDisposable
         {
             if (InvestigationEntity?.HazardCode is not null)
             {
-                // Load ALL files for this hazard, not just those with HazardCategory = "Evidence"
-                // This will include both files uploaded during initial reporting and investigation
-                var filesQuery = new GetHazardFilesByHazardCodeQuery(InvestigationEntity.HazardCode, false, null);
+                var filesQuery = new GetHazardFilesByHazardCodeQuery(
+                    InvestigationEntity.HazardCode,
+                    false,
+                    HazardFileCategory.Investigation.Value);
                 var filesResult = await _mediator.SendAsync(filesQuery, CancellationToken.None);
 
                 if (filesResult.IsSuccess && filesResult.Value is not null)

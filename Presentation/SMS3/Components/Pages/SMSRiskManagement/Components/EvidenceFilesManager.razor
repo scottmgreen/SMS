@@ -1,4 +1,5 @@
 @using SMS_Domain.Entities
+@using SMS_Domain.Enums
 @using SMS_Domain.ValueObjects
 @using SMS_Application.Queries
 @using SMS_Application.Commands
@@ -120,9 +121,9 @@
                     </div>
                 </RadzenTabsItem>
 
-                <RadzenTabsItem Text="@($"PDFs ({GetFilesByType("PDF").Count()})")">
+                <RadzenTabsItem Text="@($"PDFs ({GetFilesByType(HazardFileType.Pdf.Value).Count()})")">
                     <div style="margin-top: 1rem;">
-                        @foreach (var file in GetFilesByType("PDF"))
+                        @foreach (var file in GetFilesByType(HazardFileType.Pdf.Value))
                         {
                             <div style="margin-bottom: 1rem; padding: 1rem; border: 1px solid #ccc; border-radius: 4px;">
                                 <strong>@GetEvidenceFileDisplayName(file)</strong> (PDF)<br/>
@@ -133,7 +134,7 @@
                                 Size: @FormatFileSize(file.FileSizeBytes)
                             </div>
                         }
-                        @if (!GetFilesByType("PDF").Any())
+                        @if (!GetFilesByType(HazardFileType.Pdf.Value).Any())
                         {
                             <RadzenAlert AlertStyle="AlertStyle.Info" Icon="picture_as_pdf" Title="No PDF Files">
                                 No PDF documents have been uploaded yet.
@@ -142,9 +143,9 @@
                     </div>
                 </RadzenTabsItem>
 
-                <RadzenTabsItem Text="@($"Images ({GetFilesByType("Image").Count()})")">
+                <RadzenTabsItem Text="@($"Images ({GetFilesByType(HazardFileType.Image.Value).Count()})")">
                     <div style="margin-top: 1rem;">
-                        @if (!GetFilesByType("Image").Any())
+                        @if (!GetFilesByType(HazardFileType.Image.Value).Any())
                         {
                             <RadzenAlert AlertStyle="AlertStyle.Info" Icon="image" Title="No Images">
                                 No images have been uploaded yet.
@@ -153,7 +154,7 @@
                         else
                         {
                             <RadzenRow Gap="1rem">
-                                @foreach (var file in GetFilesByType("Image"))
+                                @foreach (var file in GetFilesByType(HazardFileType.Image.Value))
                                 {
                                     <RadzenColumn Size="12" SizeMD="6" SizeLG="4">
                                         <RadzenCard Variant="Variant.Outlined" Style="height: 320px; cursor: pointer;" 
@@ -196,16 +197,16 @@
                     </div>
                 </RadzenTabsItem>
 
-                <RadzenTabsItem Text="@($"Videos ({GetFilesByType("Video").Count()})")">
+                <RadzenTabsItem Text="@($"Videos ({GetFilesByType(HazardFileType.Video.Value).Count()})")">
                     <div style="margin-top: 1rem;">
-                        @foreach (var file in GetFilesByType("Video"))
+                                @foreach (var file in GetFilesByType(HazardFileType.Video.Value))
                         {
                             <div style="margin-bottom: 1rem; padding: 1rem; border: 1px solid #ccc; border-radius: 4px;">
                                 <strong>@GetEvidenceFileDisplayName(file)</strong> (Video)<br/>
                                 Size: @FormatFileSize(file.FileSizeBytes)
                             </div>
                         }
-                        @if (!GetFilesByType("Video").Any())
+                        @if (!GetFilesByType(HazardFileType.Video.Value).Any())
                         {
                             <RadzenAlert AlertStyle="AlertStyle.Info" Icon="videocam" Title="No Videos">
                                 No videos have been uploaded yet.
@@ -214,16 +215,16 @@
                     </div>
                 </RadzenTabsItem>
 
-                <RadzenTabsItem Text="@($"Other ({GetFilesByType("Other").Count()})")">
+                <RadzenTabsItem Text="@($"Other ({GetFilesByType(HazardFileType.Other.Value).Count()})")">
                     <div style="margin-top: 1rem;">
-                        @foreach (var file in GetFilesByType("Other"))
+                        @foreach (var file in GetFilesByType(HazardFileType.Other.Value))
                         {
                             <div style="margin-bottom: 1rem; padding: 1rem; border: 1px solid #ccc; border-radius: 4px;">
                                 <strong>@GetEvidenceFileDisplayName(file)</strong><br/>
                                 Size: @FormatFileSize(file.FileSizeBytes)
                             </div>
                         }
-                        @if (!GetFilesByType("Other").Any())
+                        @if (!GetFilesByType(HazardFileType.Other.Value).Any())
                         {
                             <RadzenAlert AlertStyle="AlertStyle.Info" Icon="description" Title="No Other Files">
                                 No other file types have been uploaded yet.

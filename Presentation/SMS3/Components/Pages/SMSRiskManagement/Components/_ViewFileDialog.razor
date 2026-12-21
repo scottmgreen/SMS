@@ -16,7 +16,7 @@
                     </RadzenText>
                 </RadzenStack>
                 <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
-                    <RadzenBadge Text="@(HazardFile.Category ?? "Evidence")" BadgeStyle="BadgeStyle.Info" IsPill="true" />
+                    <RadzenBadge Text="@(HazardFile.Category?.Name ?? "Uncategorized")" BadgeStyle="BadgeStyle.Info" IsPill="true" />
                     @if (HazardFile.IsConfidential)
                     {
                         <RadzenBadge Text="Confidential" BadgeStyle="BadgeStyle.Warning" IsPill="true" />

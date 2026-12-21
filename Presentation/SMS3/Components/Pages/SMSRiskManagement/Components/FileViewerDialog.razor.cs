@@ -5,6 +5,7 @@ using Microsoft.JSInterop;
 
 using SMS_Application.Interfaces;
 using SMS_Domain.Events;
+using SMS_Domain.Enums;
 using SMS_Shared.Configuration;
 
 using SMS3.Components.Shared.UIHelpers;
@@ -124,35 +125,7 @@ public partial class FileViewerDialog : ComponentBase
         }
 
         // Fallback to extension-based detection
-        var extension = Path.GetExtension(file.FileName)?.ToLowerInvariant();
-        return extension switch
-        {
-            ".pdf" => "application/pdf",
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".png" => "image/png",
-            ".gif" => "image/gif",
-            ".bmp" => "image/bmp",
-            ".webp" => "image/webp",
-            ".svg" => "image/svg+xml",
-            ".mp4" => "video/mp4",
-            ".avi" => "video/x-msvideo",
-            ".mov" => "video/quicktime",
-            ".wmv" => "video/x-ms-wmv",
-            ".webm" => "video/webm",
-            ".mp3" => "audio/mpeg",
-            ".wav" => "audio/wav",
-            ".m4a" => "audio/mp4",
-            ".aac" => "audio/aac",
-            ".ogg" => "audio/ogg",
-            ".txt" => "text/plain",
-            ".csv" => "text/csv",
-            ".xml" => "text/xml",
-            ".json" => "application/json",
-            ".html" => "text/html",
-            ".css" => "text/css",
-            ".js" => "text/javascript",
-            _ => "application/octet-stream"
-        };
+        return HazardFileType.FromValueOrFileName(file.FileType, file.FileName).MimeType;
     }
 
     private string GetFileIcon(string? fileType)

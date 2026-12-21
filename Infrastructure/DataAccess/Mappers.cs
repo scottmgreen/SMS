@@ -1078,7 +1078,7 @@ public static partial class Mappers
         hazardFile.HazardCode = reader.GetValue<string>(FieldNames.fHazardFileHazardCode) ?? string.Empty;
         hazardFile.ReportCode = reader.GetValue<string>(FieldNames.fHazardFileReportCode);
         hazardFile.FileName = reader.GetValue<string>(FieldNames.fHazardFileFileName) ?? string.Empty;
-        hazardFile.FileType = reader.GetValue<string>(FieldNames.fHazardFileFileType) ?? string.Empty;
+        hazardFile.FileType = (reader.GetValue<string>(FieldNames.fHazardFileFileType) ?? string.Empty).ToLowerInvariant();
         hazardFile.ContentType = reader.GetValue<string>(FieldNames.fHazardFileContentType) ?? string.Empty;
         hazardFile.FileSizeBytes = reader.GetValue<long>(FieldNames.fHazardFileFileSizeBytes);
         hazardFile.FileSize = hazardFile.FileSizeBytes > 0
@@ -1088,7 +1088,7 @@ public static partial class Mappers
         hazardFile.FilePath = reader.GetValue<string>(FieldNames.fHazardFileFilePath);
         hazardFile.FileData = reader.GetValue<byte[]>(FieldNames.fHazardFileFileData);
         hazardFile.Description = reader.GetValue<string>(FieldNames.fHazardFileDescription);
-        hazardFile.Category = reader.GetValue<string>(FieldNames.fHazardFileCategory);
+        hazardFile.Category = HazardFileCategory.FromValueOrNull(reader.GetValue<string>(FieldNames.fHazardFileCategory));
         hazardFile.UploadedBy = reader.HasColumn(FieldNames.fHazardFileUploadedBy)
             ? reader.GetValue<string>(FieldNames.fHazardFileUploadedBy) ?? string.Empty
             : string.Empty;

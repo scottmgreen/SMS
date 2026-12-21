@@ -13,6 +13,15 @@
                       Accept="@_effectiveAcceptedFileExtensions"
                       MaxFileSize="@_effectiveMaxFileSize" />
 
+        @if (!string.IsNullOrWhiteSpace(FileCategoryDisplay))
+        {
+            <RadzenFormField Text="File Category" Variant="Variant.Outlined" AllowFloatingLabel="false" Style="width: 100%;">
+                <RadzenTextBox Value="@FileCategoryDisplay"
+                               ReadOnly="true"
+                               Style="width: 100%;" />
+            </RadzenFormField>
+        }
+
         <RadzenText TextStyle="TextStyle.Caption" Class="rz-color-base-500">
             <RadzenIcon Icon="attach_file" Style="font-size: 0.9rem;" />
             Supported: @_effectiveAllowedFileTypesDisplay (Max @_effectiveMaxFileSizeDisplay per file)

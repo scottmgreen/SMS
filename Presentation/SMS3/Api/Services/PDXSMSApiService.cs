@@ -496,7 +496,7 @@ namespace SMS3.Api.Services
                     string? filePath = null;
                     long fileSizeBytes = 0;
                     var effectiveFileName = attachment.FileName;
-                    var effectiveFileType = Path.GetExtension(attachment.FileName)?.TrimStart('.') ?? "unknown";
+                    var effectiveFileType = HazardFileType.FromFileName(attachment.FileName).Value;
 
                     // If bytes are present, treat as direct upload fallback and persist in Database storage.
                     if (hasBase64Content)
@@ -600,6 +600,7 @@ namespace SMS3.Api.Services
                         UploadedDate = DateTime.Now,
                         IsActive = true,
                         IsConfidential = true,
+                        Category = HazardFileCategory.ExternalSubmitted,
                         CreatedBy = SystemConstants.FlyPdxApiSource,
                         CreatedDate = DateTime.Now
                     };
@@ -701,7 +702,7 @@ namespace SMS3.Api.Services
                 return false;
             }
 
-            fileType = extension;
+            fileType = HazardFileType.FromFileName(leafSegment).Value;
             return true;
         }
 

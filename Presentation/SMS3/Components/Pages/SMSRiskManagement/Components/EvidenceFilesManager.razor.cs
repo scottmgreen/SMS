@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using SMS_Domain.Entities;
+using SMS_Domain.Enums;
 using SMS_Domain.ValueObjects;
 using SMS_Application.Queries;
 using SMS_Application.Commands;
@@ -103,8 +104,7 @@ public partial class EvidenceFilesManager : ComponentBase
 
             Logger.LogInformation("Loading evidence files for HazardCode: {HazardCode}", HazardCode);
 
-            // Load ALL files for this hazard, not just those with HazardCategory = "Evidence"
-            // This will include both files uploaded during initial reporting and investigation
+            // The optional category is supplied by the owning workflow.
             var query = new GetHazardFilesByHazardCodeQuery(HazardCode, false, FileCategory);
             var result = await Mediator.SendAsync(query, CancellationToken.None);
 
@@ -125,7 +125,7 @@ public partial class EvidenceFilesManager : ComponentBase
                 foreach (var file in EvidenceFiles)
                 {
                     Logger.LogInformation("File: {FileName} | Category: {Category} | Size: {Size} | Type: {Type} | Active: {Active} | Uploaded: {Date}",
-                        file.FileName, file.Category ?? "NULL", file.FileSizeBytes, file.FileType, file.IsActive, file.UploadedDate);
+                        file.FileName, file.Category?.Value ?? "NULL", file.FileSizeBytes, file.FileType, file.IsActive, file.UploadedDate);
                 }
             }
             else
@@ -167,7 +167,7 @@ public partial class EvidenceFilesManager : ComponentBase
             { "HazardCode", HazardCode },
             { "InvestigationCode", InvestigationCode },
             { "ReportCode", ReportCode },
-            { "FileCategory", FileCategory ?? "Evidence" }
+            { "FileCategory", FileCategory }
         };
 
         var result = await DialogService.OpenAsync<UploadFileDialog>(
@@ -276,10 +276,10 @@ public partial class EvidenceFilesManager : ComponentBase
     {
         return fileType switch
         {
-            "PDF" => EvidenceFiles.Where(f => IsPdfFile(f)),
-            "Image" => EvidenceFiles.Where(f => IsImageFile(f)),
-            "Video" => EvidenceFiles.Where(f => IsVideoFile(f)),
-            "Other" => EvidenceFiles.Where(f => !IsPdfFile(f) && !IsImageFile(f) && !IsVideoFile(f)),
+            var value when value == HazardFileType.Pdf.Value => EvidenceFiles.Where(f => IsPdfFile(f)),
+            var value when value == HazardFileType.Image.Value => EvidenceFiles.Where(f => IsImageFile(f)),
+            var value when value == HazardFileType.Video.Value => EvidenceFiles.Where(f => IsVideoFile(f)),
+            var value when value == HazardFileType.Other.Value => EvidenceFiles.Where(f => !IsPdfFile(f) && !IsImageFile(f) && !IsVideoFile(f)),
             _ => EvidenceFiles
         };
     }

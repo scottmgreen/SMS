@@ -57,6 +57,26 @@
                             </RadzenColumn>
                         </RadzenRow>
 
+                        <RadzenFormField Text="File Category" Variant="Variant.Outlined" AllowFloatingLabel="false" Style="width: 100%;">
+                            @if (AllowCategorySelection)
+                            {
+                                <RadzenDropDown @bind-Value="SelectedCategoryValue"
+                                                Data="@CategoryOptions"
+                                                TextProperty="Name"
+                                                ValueProperty="Value"
+                                                Placeholder="Select a category..."
+                                                Disabled="@IsUploading"
+                                                Style="width: 100%;" />
+                            }
+                            else
+                            {
+                                <RadzenTextBox Value="@(SelectedCategory?.Name ?? "Select a category")"
+                                               ReadOnly="true"
+                                               Disabled="@IsUploading"
+                                               Style="width: 100%;" />
+                            }
+                        </RadzenFormField>
+
                         <UploadFileSection AttachedFiles="@AttachedFiles"
                                            HasMissingFileDescriptions="@HasMissingFileDescriptions"
                                            MissingDescriptionMessage="Each attached file requires a description."

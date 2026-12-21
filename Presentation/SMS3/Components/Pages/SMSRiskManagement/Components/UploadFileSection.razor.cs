@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.Configuration;
 using Radzen;
 using Radzen.Blazor;
+using SMS_Domain.Enums;
 using SMS3.Components.Pages.SMSRiskManagement.Models;
 using SMS3.Configuration.Extensions;
 namespace SMS3.Components.Pages.SMSRiskManagement.Components;
@@ -23,6 +24,7 @@ public partial class UploadFileSection
     [Parameter] public string? AllowedFileTypesDisplay { get; set; }
     [Parameter] public int? MaxFileSize { get; set; }
     [Parameter] public string? MaxFileSizeDisplay { get; set; }
+    [Parameter] public string? FileCategory { get; set; }
     [Parameter] public EventCallback<UploadChangeEventArgs> OnInputFileChange { get; set; }
     [Parameter] public EventCallback<int> OnViewFile { get; set; }
     [Parameter] public EventCallback<int> OnRemoveFile { get; set; }
@@ -44,6 +46,9 @@ public partial class UploadFileSection
         string.IsNullOrWhiteSpace(AllowedFileTypesDisplay)
             ? _configuration.GetAllowedFileExtensionsDisplay()
             : AllowedFileTypesDisplay;
+
+    private string? FileCategoryDisplay =>
+        HazardFileCategory.FromValueOrNull(FileCategory)?.Name ?? FileCategory;
 
     private static string FormatFileSize(long bytes)
     {

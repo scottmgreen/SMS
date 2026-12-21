@@ -9,6 +9,7 @@
 //-----------------------------------------------------------------------
 
 using SMS_Domain.Entities;
+using SMS_Domain.Enums;
 
 using SMS_Domain.Errors;
 
@@ -115,7 +116,7 @@ public sealed class HazardFileRepository : BaseRepository<HazardFileRepository, 
             };
             cmd.Parameters.Add(fileDataParameter);
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileDescription, hazardFile.Description ?? (object)DBNull.Value));
-            cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileCategory, hazardFile.Category ?? (object)DBNull.Value));
+            cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileCategory, hazardFile.Category?.Value ?? (object)DBNull.Value));
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileIsConfidential, hazardFile.IsConfidential));
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileUploadedBy, hazardFile.UploadedBy));
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmCreatedBy, hazardFile.CreatedBy));
@@ -165,7 +166,7 @@ public sealed class HazardFileRepository : BaseRepository<HazardFileRepository, 
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmCode, hazardFile.Code));
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileFileName, hazardFile.FileName));
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileDescription, hazardFile.Description ?? (object)DBNull.Value));
-            cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileCategory, hazardFile.Category ?? (object)DBNull.Value));
+            cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileCategory, hazardFile.Category?.Value ?? (object)DBNull.Value));
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmHazardFileIsConfidential, hazardFile.IsConfidential));
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmUpdatedBy, hazardFile.UpdatedBy ?? hazardFile.CreatedBy ?? string.Empty));
             cmd.Parameters.Add(DataAccess.Parameter(ParameterNames.pmUpdatedDate, hazardFile.UpdatedDate ?? DateTime.Now));
@@ -486,12 +487,12 @@ public sealed class HazardFileRepository : BaseRepository<HazardFileRepository, 
 
     public async Task<Result<IEnumerable<HazardFile>>> GetDocumentFilesAsync(string hazardCode, CancellationToken cancellationToken = default)
     {
-        return await GetByHazardCodeAsync(hazardCode, false, "Document", cancellationToken);
+        return await GetByHazardCodeAsync(hazardCode, false, HazardFileType.Document.Value, cancellationToken);
     }
 
     public async Task<Result<IEnumerable<HazardFile>>> GetVideoFilesAsync(string hazardCode, CancellationToken cancellationToken = default)
     {
-        return await GetByHazardCodeAsync(hazardCode, false, "Video", cancellationToken);
+        return await GetByHazardCodeAsync(hazardCode, false, HazardFileType.Video.Value, cancellationToken);
     }
 
     public async Task<Result<IEnumerable<HazardFile>>> GetConfidentialFilesAsync(string hazardCode, CancellationToken cancellationToken = default)

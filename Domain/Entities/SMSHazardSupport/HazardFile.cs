@@ -26,7 +26,12 @@ public class HazardFile : BaseAuditableEntity
     public string HazardCode { get; set; } = string.Empty;
     public string? ReportCode { get; set; }
     public string FileName { get; set; } = string.Empty;
-    public string FileType { get; set; } = string.Empty;
+    private string _fileType = string.Empty;
+    public string FileType
+    {
+        get => _fileType;
+        set => _fileType = value?.ToLowerInvariant() ?? string.Empty;
+    }
     public string? FileSize { get; set; } = string.Empty;
     public string ContentType { get; set; } = string.Empty;
     public long FileSizeBytes { get; set; }
@@ -34,7 +39,7 @@ public class HazardFile : BaseAuditableEntity
     public string? FilePath { get; set; }
     public byte[]? FileData { get; set; }
     public string? Description { get; set; }
-    public string? Category { get; set; }
+    public HazardFileCategory? Category { get; set; }
     public bool IsConfidential { get; set; }
     public string? Tags { get; set; }
     public string UploadedBy { get; set; } = string.Empty;
@@ -77,7 +82,7 @@ public class HazardFile : BaseAuditableEntity
             HazardCode = hazardCode,
             FileName = fileName,
             FileSize = fileSize,
-            FileType = fileType ?? GetFileTypeFromName(fileName),
+            FileType = fileType ?? HazardFileType.FromFileName(fileName).Value,
             UploadedBy = uploadedBy,
             UploadedDate = DateTime.Now,
             IsActive = true
@@ -93,23 +98,6 @@ public class HazardFile : BaseAuditableEntity
     private static string GenerateCode()
     {
         return $"HF-0000";
-    }
-
-    private static string GetFileTypeFromName(string fileName)
-    {
-        var extension = Path.GetExtension(fileName)?.ToLowerInvariant();
-        return extension switch
-        {
-            ".pdf" => "PDF",
-            ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" => "Image",
-            ".mp4" or ".avi" or ".mov" or ".wmv" => "Video",
-            ".mp3" or ".wav" or ".m4a" => "Audio",
-            ".doc" or ".docx" => "Document",
-            ".xls" or ".xlsx" => "Spreadsheet",
-            ".txt" => "Text",
-            ".zip" or ".rar" => "Archive",
-            _ => "Other"
-        };
     }
 
     #endregion
