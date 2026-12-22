@@ -35,6 +35,7 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
     [Inject] private ISMSJobTitleRepository _jobTitleRepository { get; set; } = default!;
     [Inject] private ILiveUpdatesPublisher _liveUpdatesPublisher { get; set; } = default!;
     [Inject] private IRecordLockLeaseCoordinator _recordLockLeaseCoordinator { get; set; } = default!;
+    [Inject] private IConfiguration _configuration { get; set; } = default!;
 
     // Data Properties
     private List<SMSStakeholderUser> StakeholderUsersList { get; set; } = new();
@@ -45,6 +46,12 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
             : StakeholderUsersList.Where(user => user.IsActive);
     private int InactiveUserCount => StakeholderUsersList.Count(user => !user.IsActive);
     private List<SMSUserRole> UserRoles { get; set; } = new();
+    private string DefaultNoAccessRoleCode =>
+        _configuration["DefaultSMSRole_NoAccess"]?.Trim() ?? "SR-0001";
+    private string EffectiveDefaultNoAccessRoleCode =>
+        UserRoles.FirstOrDefault(role =>
+            string.Equals(role.Code?.Trim(), DefaultNoAccessRoleCode, StringComparison.OrdinalIgnoreCase))?.Code?.Trim()
+        ?? DefaultNoAccessRoleCode;
 
     // Predefined stakeholder types
     //private static readonly string[] StakeholderTypes = { "SUT-0001", "SUT-0002", "SUT-0003" };
@@ -83,11 +90,7 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
     private string? _currentUserRoleCode { get; set; }
     private string? _selectedRoleCode { get; set; }
 
-    // Legacy properties for compatibility
-    private bool _showRoleModal { get; set; }
-    private string _roleUserCode { get; set; } = string.Empty;
-    private string _roleUserDisplayName { get; set; } = string.Empty;
-    private string _currentRoleCode { get; set; } = string.Empty;
+       
 
     // Dynamically get all unique modules from available roles' permissions
     private IEnumerable<string> _smsModules =>
@@ -112,6 +115,7 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
     public void Dispose()
     {
         EventBusDispatcher.Unregister(this);
+        _ = InvokeAsync(() => ReleaseActiveRecordLockAsync("NavigationAway"));
         _recordLockLeaseCoordinator.StopHeartbeat(BuildCurrentSessionKey());
     }
 
@@ -166,9 +170,15 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
             // Load User Roles
             var userRolesQuery = new GetAllSMSUserRolesQuery();
             var userRolesResult = await _mediator.SendAsync(userRolesQuery, CancellationToken.None);
-            UserRoles = userRolesResult.IsSuccess ?
-                userRolesResult.Value?.ToList() ?? new List<SMSUserRole>() :
-                new List<SMSUserRole>();
+            var defaultRole = userRolesResult.IsSuccess
+                ? userRolesResult.Value?.FirstOrDefault(role =>
+                    string.Equals(role.Code?.Trim(), DefaultNoAccessRoleCode, StringComparison.OrdinalIgnoreCase))
+                : null;
+            UserRoles = defaultRole is null
+                ? new List<SMSUserRole>()
+                : new List<SMSUserRole> { defaultRole };
+            _newUserRoleCode = defaultRole?.Code?.Trim() ?? DefaultNoAccessRoleCode;
+            _editUserRoleCode = _newUserRoleCode;
 
             // Load Stakeholder Groups for group management
             var groupsQuery = new GetAllSMSStakeholderGroupsQuery();
@@ -207,7 +217,7 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
         _newUser = CreateEmptyStakeholderUser();
         _newFirstName = string.Empty;
         _newLastName = string.Empty;
-        _newUserRoleCode = string.Empty;
+        _newUserRoleCode = UserRoles.SingleOrDefault()?.Code?.Trim() ?? DefaultNoAccessRoleCode;
         ResetCreateValidationState();
         _showCreateModal = true;
         StateHasChanged();
@@ -283,6 +293,7 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
             };
 
             // Assign user role if specified
+            _newUserRoleCode = EffectiveDefaultNoAccessRoleCode;
             if (!string.IsNullOrWhiteSpace(_newUserRoleCode))
             {
                 var roleQuery = new GetSMSUserRoleByIdQuery(_newUserRoleCode);
@@ -420,31 +431,40 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
             return;
         }
 
-        _isSaving = false;
-
-        var normalizedTitle = NormalizeTitleSelection(
-            string.IsNullOrWhiteSpace(user.StakeholderType) ? user.Title : user.StakeholderType);
-
-        _currentEditUser = user;
-        _editUser = new SMSStakeholderUser(new SMSStakeholderUserID(user.Code))
+        try
         {
-            Code = user.Code,
-            StakeholderType = ResolveDropdownValue(normalizedTitle, StakeholderTypesForDropdown),
-            Organization = ResolveDropdownValue(NormalizeOrganizationSelection(user.Organization), OrganizationOptions),
-            Company = ResolveDropdownValue(NormalizeCompanySelection(user.Company), CompanyOptions),
-            Title = ResolveDropdownValue(normalizedTitle, StakeholderTypesForDropdown),
-            JobFunction = user.JobFunction,
-            UserRole = user.UserRole,
-            IsActive = user.IsActive,
-            IsPOPEmployee = user.IsPOPEmployee,
-            TwoFactorEnabled = user.TwoFactorEnabled,
-            SMSUserType = SMSUserType.Stakeholder
-        };
-        _editFirstName = user.FirstName?.Value ?? string.Empty;
-        _editLastName = user.LastName?.Value ?? string.Empty;
-        _editUserRoleCode = user.UserRole?.Code ?? string.Empty;
-        _showEditModal = true;
-        StateHasChanged();
+            _isSaving = false;
+
+            var normalizedTitle = NormalizeTitleSelection(
+                string.IsNullOrWhiteSpace(user.StakeholderType) ? user.Title : user.StakeholderType);
+
+            _currentEditUser = user;
+            _editUser = new SMSStakeholderUser(new SMSStakeholderUserID(user.Code))
+            {
+                Code = user.Code,
+                StakeholderType = ResolveDropdownValue(normalizedTitle, StakeholderTypesForDropdown),
+                Organization = ResolveDropdownValue(NormalizeOrganizationSelection(user.Organization), OrganizationOptions),
+                Company = ResolveDropdownValue(NormalizeCompanySelection(user.Company), CompanyOptions),
+                Title = ResolveDropdownValue(normalizedTitle, StakeholderTypesForDropdown),
+                JobFunction = user.JobFunction,
+                UserRole = user.UserRole,
+                IsActive = user.IsActive,
+                IsPOPEmployee = user.IsPOPEmployee,
+                TwoFactorEnabled = user.TwoFactorEnabled,
+                SMSUserType = SMSUserType.Stakeholder
+            };
+            _editFirstName = user.FirstName?.Value ?? string.Empty;
+            _editLastName = user.LastName?.Value ?? string.Empty;
+            _editUserRoleCode = UserRoles.SingleOrDefault()?.Code?.Trim() ?? DefaultNoAccessRoleCode;
+            _showEditModal = true;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await ReleaseActiveRecordLockAsync("EditOpenFailed").ConfigureAwait(false);
+            _logger.LogError(ex, "Error preparing stakeholder user for edit: {UserCode}", user.Code);
+            await ShowErrorAsyncNotification("Error loading user for edit. Please try again.");
+        }
     }
 
     private void OnEditRoleCodeChanged(string? value)
@@ -553,6 +573,7 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
             _currentEditUser.SMSUserType = SMSUserType.Stakeholder;
             
                         
+            _editUserRoleCode = DefaultNoAccessRoleCode;
             if (string.IsNullOrWhiteSpace(_editUserRoleCode))
             {
                 await ShowValidationErrorsAsync(new[] { DomainErrors.SMSApplicationUserError.ApplicationRoleRequired.Message });
@@ -634,7 +655,8 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
             validationErrors.Add(lastNameResult.Error.Message);
         }
 
-        _isCreateRoleValid = !string.IsNullOrWhiteSpace(_newUserRoleCode);
+        _newUserRoleCode = DefaultNoAccessRoleCode;
+        _isCreateRoleValid = UserRoles.Any(role => string.Equals(role.Code, _newUserRoleCode, StringComparison.OrdinalIgnoreCase));
         if (!_isCreateRoleValid)
         {
             validationErrors.Add(DomainErrors.SMSApplicationUserError.ApplicationRoleRequired.Message);
@@ -661,7 +683,8 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
             validationErrors.Add(lastNameResult.Error.Message);
         }
 
-        _isEditRoleValid = !string.IsNullOrWhiteSpace(_editUserRoleCode);
+        _editUserRoleCode = EffectiveDefaultNoAccessRoleCode;
+        _isEditRoleValid = UserRoles.Any(role => string.Equals(role.Code, _editUserRoleCode, StringComparison.OrdinalIgnoreCase));
         if (!_isEditRoleValid)
         {
             validationErrors.Add(DomainErrors.SMSApplicationUserError.ApplicationRoleRequired.Message);
@@ -835,7 +858,7 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
         _roleAssignmentUserCode = userCode;
         _roleAssignmentUserDisplayName = userDisplayName;
         _currentUserRoleCode = currentRoleCode;
-        _selectedRoleCode = currentRoleCode;
+        _selectedRoleCode = UserRoles.SingleOrDefault()?.Code?.Trim() ?? DefaultNoAccessRoleCode;
         _showRoleAssignmentModal = true;
         StateHasChanged();
     }
@@ -852,6 +875,8 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
 
     private async Task AssignUserRole()
     {
+        _selectedRoleCode = UserRoles.SingleOrDefault()?.Code?.Trim() ?? DefaultNoAccessRoleCode;
+
         if (string.IsNullOrEmpty(_roleAssignmentUserCode) || string.IsNullOrEmpty(_selectedRoleCode))
         {
             await ShowErrorAsyncNotification("Invalid user or role selection.");
@@ -917,57 +942,7 @@ public partial class StakeholderUsers : ComponentBase, IEventReceiver, IDisposab
 
     private async Task RemoveUserRole()
     {
-        if (string.IsNullOrEmpty(_roleAssignmentUserCode))
-        {
-            await ShowErrorAsyncNotification("Invalid user selection.");
-            return;
-        }
-
-        try
-        {
-            _isSaving = true;
-            StateHasChanged();
-
-            // Get the user
-            var userQuery = new GetSMSStakeholderUserByCodeQuery(_roleAssignmentUserCode);
-            var userResult = await _mediator.SendAsync(userQuery, CancellationToken.None);
-
-            if (userResult.IsFailure || userResult.Value is null)
-            {
-                await ShowErrorAsyncNotification("User not found.");
-                return;
-            }
-
-            var user = userResult.Value;
-            user.UserRole = null!; // Explicitly assign null with null-forgiving operator
-
-            // Update user - pipeline will automatically set UpdatedBy/UpdatedDate
-            var updateCommand = new UpdateSMSStakeholderUserCommand(user);
-            var updateResult = await _mediator.SendAsync(updateCommand, CancellationToken.None);
-
-            if (updateResult.IsSuccess)
-            {
-                await ShowSuccessAsyncNotification($"Role successfully removed from {_roleAssignmentUserDisplayName}.");
-
-                // Refresh data and close modal
-                await LoadDataAsync();
-                CloseRoleAssignmentModal();
-            }
-            else
-            {
-                await ShowErrorAsyncNotification($"Failed to remove role: {updateResult.Error?.Message}");
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error removing role from user {UserCode}", _roleAssignmentUserCode);
-            await ShowErrorAsyncNotification("An error occurred while removing the role. Please try again.");
-        }
-        finally
-        {
-            _isSaving = false;
-            StateHasChanged();
-        }
+        await ShowErrorAsyncNotification("Stakeholder users must retain the Default SMS Role (No Access).");
     }
 
     // Legacy methods for compatibility

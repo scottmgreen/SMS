@@ -12,6 +12,7 @@ public partial class UserRoles : ComponentBase
     [Inject] private DialogService _dialogService { get; set; } = default!;
     [Inject] private INotificationHelper _notificationHelper { get; set; } = default!;
     [Inject] private ICurrentUserService _currentUserService { get; set; } = default!;
+    [Inject] private IConfiguration _configuration { get; set; } = default!;
     
 
     // Data Properties
@@ -69,6 +70,22 @@ public partial class UserRoles : ComponentBase
 
     // Component References
     private RadzenDataGrid<SMSUserRole>? _rolesGrid;
+    private string DefaultNoAccessRoleCode =>
+        _configuration["DefaultSMSRole_NoAccess"]?.Trim() ?? "SR-0001";
+
+    private bool IsFixedNoAccessRole(SMSUserRole? role) =>
+        role is not null
+        && string.Equals(role.Code?.Trim(), DefaultNoAccessRoleCode, StringComparison.OrdinalIgnoreCase);
+
+    private bool CanManageRoleActions(SMSUserRole? role) =>
+        IsFixedNoAccessRole(role)
+            ? _currentUserService.CanUpdate("SMS_System_AdminTools")
+            : _currentUserService.CanUpdate("SMS_System_UserRoles");
+
+    private bool CanDeleteRoleActions(SMSUserRole? role) =>
+        IsFixedNoAccessRole(role)
+            ? _currentUserService.CanUpdate("SMS_System_AdminTools")
+            : _currentUserService.CanDelete("SMS_System_UserRoles");
 
     protected override async Task OnInitializedAsync()
     {
@@ -283,6 +300,11 @@ public partial class UserRoles : ComponentBase
 
     private void ToggleAllPermissions(bool enable)
     {
+        if (IsFixedNoAccessRole(_currentEditRole))
+        {
+            enable = false;
+        }
+
         foreach (var module in SMSModules)
         {
             _editRole.CreatePermissions[module] = enable;
@@ -295,6 +317,11 @@ public partial class UserRoles : ComponentBase
 
     private void ToggleModulePermissions(string module, bool enable)
     {
+        if (IsFixedNoAccessRole(_currentEditRole))
+        {
+            enable = false;
+        }
+
         _editRole.CreatePermissions[module] = enable;
         _editRole.ReadPermissions[module] = enable;
         _editRole.UpdatePermissions[module] = enable;
@@ -306,6 +333,13 @@ public partial class UserRoles : ComponentBase
     {
         try
         {
+            if (string.Equals(roleCode?.Trim(), DefaultNoAccessRoleCode, StringComparison.OrdinalIgnoreCase)
+                && !_currentUserService.CanUpdate("SMS_System_AdminTools"))
+            {
+                await _notificationHelper.ShowErrorAsync("The default no-access role can only be modified by SMS administrators.");
+                return;
+            }
+
             var getRoleQuery = new GetSMSUserRoleByIdQuery(roleCode);
             var roleResult = await _mediator.SendAsync(getRoleQuery, CancellationToken.None);
 
@@ -315,16 +349,23 @@ public partial class UserRoles : ComponentBase
                 return;
             }
 
+            if (IsFixedNoAccessRole(_currentEditRole)
+                && !_currentUserService.CanUpdate("SMS_System_AdminTools"))
+            {
+                await _notificationHelper.ShowErrorAsync("The default no-access role can only be modified by SMS administrators.");
+                return;
+            }
+
             _currentEditRole = roleResult.Value;
 
             // Populate edit form with permission matrices
             _editRole = new EditRoleModel
             {
                 RoleName = _currentEditRole?.Name ?? "",
-                CreatePermissions = SMSModules.ToDictionary(m => m, m => GetPermissionValue(m, "create")),
-                ReadPermissions = SMSModules.ToDictionary(m => m, m => GetPermissionValue(m, "read")),
-                UpdatePermissions = SMSModules.ToDictionary(m => m, m => GetPermissionValue(m, "update")),
-                DeletePermissions = SMSModules.ToDictionary(m => m, m => GetPermissionValue(m, "delete"))
+                CreatePermissions = SMSModules.ToDictionary(m => m, m => IsFixedNoAccessRole(_currentEditRole) ? false : GetPermissionValue(m, "create")),
+                ReadPermissions = SMSModules.ToDictionary(m => m, m => IsFixedNoAccessRole(_currentEditRole) ? false : GetPermissionValue(m, "read")),
+                UpdatePermissions = SMSModules.ToDictionary(m => m, m => IsFixedNoAccessRole(_currentEditRole) ? false : GetPermissionValue(m, "update")),
+                DeletePermissions = SMSModules.ToDictionary(m => m, m => IsFixedNoAccessRole(_currentEditRole) ? false : GetPermissionValue(m, "delete"))
             };
 
             _showEditModal = true;
@@ -357,6 +398,17 @@ public partial class UserRoles : ComponentBase
             StateHasChanged();
 
             _currentEditRole.Name = _editRole.RoleName;
+
+            if (IsFixedNoAccessRole(_currentEditRole))
+            {
+                foreach (var permission in _currentEditRole.Permissions ?? new List<SMSUserRolePermission>())
+                {
+                    permission.Create = false;
+                    permission.Read = false;
+                    permission.Update = false;
+                    permission.Delete = false;
+                }
+            }
 
             // Update permissions for each module
             foreach (var module in SMSModules)
@@ -429,6 +481,11 @@ public partial class UserRoles : ComponentBase
 
     private void ToggleAllEditPermissions(bool enable)
     {
+        if (IsFixedNoAccessRole(_currentEditRole))
+        {
+            enable = false;
+        }
+
         foreach (var module in SMSModules)
         {
             _editRole.CreatePermissions[module] = enable;
@@ -441,6 +498,11 @@ public partial class UserRoles : ComponentBase
 
     private void ToggleEditModulePermissions(string module, bool enable)
     {
+        if (IsFixedNoAccessRole(_currentEditRole))
+        {
+            enable = false;
+        }
+
         _editRole.CreatePermissions[module] = enable;
         _editRole.ReadPermissions[module] = enable;
         _editRole.UpdatePermissions[module] = enable;
@@ -450,6 +512,13 @@ public partial class UserRoles : ComponentBase
 
     private async Task ShowDeleteDialog(string roleCode, string roleName)
     {
+        if (string.Equals(roleCode?.Trim(), DefaultNoAccessRoleCode, StringComparison.OrdinalIgnoreCase)
+            && !_currentUserService.CanUpdate("SMS_System_AdminTools"))
+        {
+            await _notificationHelper.ShowErrorAsync("The default no-access role cannot be deleted without SMS administrator access.");
+            return;
+        }
+
         if (HasAssignedUsers(roleCode))
         {
             await _notificationHelper.ShowErrorAsync($"Role '{roleName}' cannot be deleted while users are assigned.");

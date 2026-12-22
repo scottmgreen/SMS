@@ -977,8 +977,7 @@ public partial class HazardReporting : ComponentBase, IDisposable
             {
                 AttachedFiles = filesResult.Value
                     .Where(f => !string.IsNullOrWhiteSpace(f.FileName)
-                        && (f.Category == HazardFileCategory.ExternalSubmitted
-                            || f.Category == HazardFileCategory.InternalSubmitted))
+                        && IsHazardReportingFileCategory(f.Category))
                     .Select(f => new AttachedFile
                     {
                         Code = f.Code,
@@ -1003,11 +1002,19 @@ public partial class HazardReporting : ComponentBase, IDisposable
                 AttachedFiles = new List<AttachedFile>();
             }
         }
+
         catch (Exception ex)
         {
             AttachedFiles = new List<AttachedFile>();
             _logger.LogWarning(ex, "Failed to load hazard files for hazard {HazardCode}", hazardCode);
         }
+    }
+
+    private static bool IsHazardReportingFileCategory(HazardFileCategory? category)
+    {
+        var value = category?.Value;
+        return string.Equals(value, HazardFileCategory.ExternalSubmitted.Value, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(value, HazardFileCategory.InternalSubmitted.Value, StringComparison.OrdinalIgnoreCase);
     }
 
     #endregion

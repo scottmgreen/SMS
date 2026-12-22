@@ -74,9 +74,9 @@
                                         @GetStakeholderTypeDisplay(user.Title).ToUpper()
                                     </Template>
                                 </RadzenDataGridColumn>
-                                <RadzenDataGridColumn TItem="SMSStakeholderUser" Property="JobFunction" Title="Job Function" Width="150px" />
+                                <RadzenDataGridColumn TItem="SMSStakeholderUser" Property="JobFunction" Title="Job Function" Width="150px"  />
 
-                                <RadzenDataGridColumn TItem="SMSStakeholderUser" Property="UserRole" Title="SMS Role/Permissions" Width="170px" Sortable="false" Filterable="false">
+                                @* Width="150px" /> <RadzenDataGridColumn TItem="SMSStakeholderUser" Property="UserRole" Title="SMS Role/Permissions" Width="170px" Sortable="false" Filterable="false">
                                     <Template Context="user">
                                         @if (user.UserRole is not null)
                                         {
@@ -87,7 +87,7 @@
                                             <RadzenBadge Variant="Variant.Filled" BadgeStyle="BadgeStyle.Light" Text="No Role Assigned" />
                                         }
                                     </Template>
-                                </RadzenDataGridColumn>
+                                </RadzenDataGridColumn> *@
                                 
                                 <RadzenDataGridColumn TItem="SMSStakeholderUser" Property="IsPOPEmployee" Title="POP Employee" Width="100px">
                                     <Template Context="user">
@@ -115,14 +115,14 @@
                                                         title="Edit User" />
                                             }
 
-                                            @if (_currentUserService.CanUpdate("SMS_System_UserManagement_Stakeholder"))
+                                            @* @if (_currentUserService.CanUpdate("SMS_System_UserManagement_Stakeholder"))
                                             {
                                                 <RadzenButton Icon="admin_panel_settings" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small"
                                                         Click="@(() => OpenRoleAssignmentModal(user.Code, user.DisplayName, user.UserRole?.Code))"
                                                         Disabled="@isLocked"
                                                         title="Assign Role" />
 
-                                            }
+                                            } *@
 
                                             @if (_currentUserService.CanUpdate("SMS_System_UserManagement_Stakeholder"))
                                             {
@@ -251,10 +251,11 @@
                 <RadzenRow Gap=".5rem">
                     <RadzenColumn Size="12" SizeMD="5">
                         <RadzenFormField Text="SMS Role/Permissions *" Variant="Variant.Outlined" AllowFloatingLabel="false" class="@GetCreateFieldValidationClass(_isCreateRoleValid)">
-                            <RadzenDropDown TValue="string" @bind-Value="@_newUserRoleCode" Data="@UserRoles"
+                            <RadzenDropDown TValue="string" Value="@_newUserRoleCode" Data="@UserRoles"
                                             ValueProperty="Code" TextProperty="Name"
                                             Change="@(args => { _newUserRoleCode = args?.ToString(); OnNewRoleCodeChanged(_newUserRoleCode); })"
-                                            Style="width: 100%;" Placeholder="-- Select Role --"
+                                            Style="width: 100%;" 
+                                            Disabled="true"
                                             class="@GetCreateDropdownValidationClass(_isCreateRoleValid)" />
                         </RadzenFormField>
                     </RadzenColumn>
@@ -371,10 +372,11 @@
                 <RadzenRow Gap=".5rem">
                     <RadzenColumn Size="12" SizeMD="5">
                         <RadzenFormField Text="SMS User Role/Permissions *" Variant="Variant.Outlined" AllowFloatingLabel="false" class="@GetEditFieldValidationClass(_isEditRoleValid)">
-                            <RadzenDropDown TValue="string" @bind-Value="@_editUserRoleCode" Data="@UserRoles"
+                            <RadzenDropDown TValue="string" Value="@_editUserRoleCode" Data="@UserRoles"
                                             ValueProperty="Code" TextProperty="Name"
                                             Change="@(args => { _editUserRoleCode = args?.ToString(); OnEditRoleCodeChanged(_editUserRoleCode); })"
-                                            Style="width: 100%;" Placeholder="-- Select Role --"
+                                             Style="width: 100%;" Placeholder="-- Select Role --"
+                                             Disabled="true"
                                             class="@GetEditDropdownValidationClass(_isEditRoleValid)" />
                         </RadzenFormField>
                     </RadzenColumn>
@@ -423,19 +425,19 @@
                     <RadzenStack>
                     <RadzenRow Gap="1rem">
                         <RadzenColumn Size="6">
-                            <RadzenFormField Text="Current Role" Variant="Variant.Outlined">
-                                <RadzenTextBox Value="@(_currentUserRoleCode ?? "No role assigned")"
+                            <RadzenFormField Text="Stakeholder User" Variant="Variant.Outlined">
+                                <RadzenTextBox Value="@_roleAssignmentUserDisplayName"
                                                ReadOnly="true"
                                                Style="background-color: #f8f9fa;" />
                             </RadzenFormField>
                         </RadzenColumn>
                         <RadzenColumn Size="6">
-                            <RadzenFormField Text="Select Role" Variant="Variant.Outlined">
-                                <RadzenDropDown @bind-Value="@_selectedRoleCode"
+                            <RadzenFormField Text="Default SMS Role (No Access)" Variant="Variant.Outlined">
+                                <RadzenDropDown TValue="string" Value="@_selectedRoleCode"
                                                 Data="@UserRoles"
                                                 TextProperty="Name"
                                                 ValueProperty="Code"
-                                                Placeholder="Select a role..."
+                                                Disabled="true"
                                                 Style="width: 100%;" />
                             </RadzenFormField>
                         </RadzenColumn>

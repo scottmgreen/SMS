@@ -136,27 +136,27 @@
                                 @* SMS_System_UserGroups_Organization *@
                                 @if (_currentUserService.CanUpdate("SMS_System_UserGroups_Organization"))
                                 {
-                                    <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall"
+                                    <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
                                                   Click="@(() => EditGroup(group.Code))" title="Edit Group" Disabled="@isLocked" />
                                 }
                                 @if (_currentUserService.CanUpdate("SMS_System_UserGroups_Organization"))
                                 {
-                                    <RadzenButton Icon="group" ButtonStyle="ButtonStyle.Warning" Size="ButtonSize.ExtraSmall"
+                                    <RadzenButton Icon="group" ButtonStyle="ButtonStyle.Warning" Size="ButtonSize.Small"
                                                   Click="@(() => ManageMembers(group.Code))" title="Manage Members" Disabled="@isLocked" />
                                 }
                                 @if (_currentUserService.CanRead("SMS_System_UserGroups_Organization"))
                                 {
-                                    <RadzenButton Text="@(GetAssignedUsersCount(group.Code).ToString())" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.ExtraSmall"
+                                    <RadzenButton Text="@(GetAssignedUsersCount(group.Code).ToString())" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
                                                   Click="@(() => ManageMembers(group.Code))" title="View Assigned Users" Disabled="@isLocked" />
                                 }
                                 @if (_currentUserService.CanUpdate("SMS_System_UserGroups_Organization"))
                                 {
-                                    <RadzenButton Text="@(GetAllowedCompaniesCount(group).ToString())" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.ExtraSmall"
+                                    <RadzenButton Text="@(GetAllowedCompaniesCount(group).ToString())" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
                                                   Click="@(() => ShowAllowedCompanies(group))" title="View Allowed Companies" Disabled="@isLocked" />
                                 }
                                 @if (_currentUserService.CanDelete("SMS_System_UserGroups_Organization"))
                                 {
-                                    <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.ExtraSmall"
+                                    <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small"
                                                   Disabled="@(isLocked || IsGroupDeleteDisabled(group.Code))"
                                                   Click="@(() => ConfirmDelete(group.Code, group.Name))" title="@GetDeleteTooltip(group.Code)" />
                                 }

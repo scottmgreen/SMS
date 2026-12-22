@@ -138,7 +138,8 @@
                                  ButtonStyle="ButtonStyle.Warning" 
                                  class="me-2"
                                  Disabled="@(_isProcessing)" /> *@
-                    @if (_currentUserService.CanDelete("SMS_System_NotificationManagement"))
+
+                    @if (_currentUserService.CanDelete("SMS_System_AdminTools"))
                     {
                         <RadzenButton Icon="delete_sweep"
                                       Text="Clear Event Queue"

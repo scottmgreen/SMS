@@ -8,21 +8,23 @@
 <PageTitle>Hazard Files</PageTitle>
 <PageHeader Title="Hazard Report Attached File Listing"
             Subtitle="Complete listing and management interface for all SMS Hazard Evidence Files"
-            Icon="fas fa-list" />
-
-<RadzenRow class="rz-mb-3" JustifyContent="JustifyContent.End">
-    <RadzenColumn Size="12" class="d-flex justify-content-end">
-        @if (_currentUserService.CanCreate("SMS_Listings_HazardFiles") )
-        {
-            <RadzenButton Text="Add New"
-                          Icon="add_circle"
-                          ButtonStyle="ButtonStyle.Primary"
-                          Click="OpenAddModal" />
+            Icon="fas fa-list">
+            <AdditionalContent>
+                <div class="d-flex justify-content-end align-items-center w-100">
+                    <div class="d-flex gap-2">
+                        @* SMS_System_UserManagement_Application *@
+                        @if (_currentUserService.CanCreate("SMS_Listings_HazardFiles") )
+                        {
+                            <RadzenButton Text="Add New"
+                                          Icon="add_circle"
+                                          ButtonStyle="ButtonStyle.Success"
+                                          Click="OpenAddModal" />
             
-        }
-        
-    </RadzenColumn>
-</RadzenRow>
+                        }
+                    </div>
+                </div>
+            </AdditionalContent>
+</PageHeader>
 
 <RadzenDataGrid @ref="_filesGrid" 
                 Data="@_files" 
@@ -136,7 +138,7 @@
                     <div class="sms-listing-action-slot" style="flex:0 0 1.8rem;width:1.8rem;min-width:1.8rem;display:flex;align-items:center;justify-content:center;">
                         @if (_currentUserService.CanUpdate("SMS_Listings_HazardFiles"))
                         {
-                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Warning" Size="ButtonSize.Small"
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
                                           Click="@(() => EditFile(file))"
                                           Disabled="@isLocked"
                                           Tooltip="Edit File Metadata"

@@ -214,6 +214,7 @@ public partial class ApplicationUsers : ComponentBase, IEventReceiver, IDisposab
     public void Dispose()
     {
         EventBusDispatcher.Unregister(this);
+        _ = InvokeAsync(() => ReleaseActiveRecordLockAsync("NavigationAway"));
         _recordLockLeaseCoordinator.StopHeartbeat(BuildCurrentSessionKey());
     }
 
@@ -297,6 +298,17 @@ public partial class ApplicationUsers : ComponentBase, IEventReceiver, IDisposab
         try
         {
             _logger.LogInformation("LoadUserForEdit called with ID: {Id}", id);
+
+            var lockKey = BuildRecordLockKey(id);
+            if (!string.Equals(_activeEditLockKey, lockKey, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!await TryAcquireRecordLockAsync(lockKey, "EditStart").ConfigureAwait(false))
+                {
+                    await ShowInfoAsyncNotification("This user is currently being edited by another session.").ConfigureAwait(false);
+                    _navigation.NavigateToSecure("/SMSSystem/UserManagement/ApplicationUsers");
+                    return;
+                }
+            }
             
             var getUserQuery = new GetSMSApplicationUserByCodeQuery(id);
             var userResult = await _mediator.SendAsync(getUserQuery, CancellationToken.None);
@@ -307,6 +319,7 @@ public partial class ApplicationUsers : ComponentBase, IEventReceiver, IDisposab
             if (userResult.IsFailure || userResult.Value is null)
             {
                 _logger.LogWarning("User not found for ID: {Id}", id);
+                await ReleaseActiveRecordLockAsync("EditLoadFailed").ConfigureAwait(false);
                 await ShowErrorAsyncNotification($"User not found: {id}");
                 _navigation.NavigateTo("/SMSSystem/UserManagement/ApplicationUsers");
                 return;
@@ -343,6 +356,7 @@ public partial class ApplicationUsers : ComponentBase, IEventReceiver, IDisposab
         }
         catch (Exception ex)
         {
+            await ReleaseActiveRecordLockAsync("EditLoadFailed").ConfigureAwait(false);
             _logger.LogError(ex, "Error loading user for edit: {UserId}", id);
             await ShowErrorAsyncNotification("An error occurred while loading the user for editing.");
             
@@ -686,9 +700,7 @@ public partial class ApplicationUsers : ComponentBase, IEventReceiver, IDisposab
 
             _logger.LogInformation("Editing user: {UserId}", userId);
             
-            // Use regular navigation for edit routes since secure navigation has issues with route parameters
-            // TODO: Fix SecureNavigation to properly handle route parameters
-            _navigation.NavigateTo($"/SMSSystem/UserManagement/ApplicationUsers/Edit/{userId}");
+            await LoadUserForEdit(userId);
         }
         catch (Exception ex)
         {

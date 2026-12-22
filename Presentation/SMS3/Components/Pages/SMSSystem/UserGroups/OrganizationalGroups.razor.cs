@@ -162,6 +162,7 @@ public partial class OrganizationalGroups : ComponentBase, IEventReceiver, IDisp
     public void Dispose()
     {
         EventBusDispatcher.Unregister(this);
+        _ = InvokeAsync(() => ReleaseActiveRecordLockAsync("NavigationAway"));
     }
 
     public async Task HandleEventAsync(NotificationSeverity severity, string title, string message, int duration)
@@ -348,6 +349,7 @@ public partial class OrganizationalGroups : ComponentBase, IEventReceiver, IDisp
 
             if (groupResult.IsFailure)
             {
+                await ReleaseActiveRecordLockAsync("EditOpenFailed").ConfigureAwait(false);
                 await ShowErrorAsyncNotification("Group not found.");
                 return;
             }

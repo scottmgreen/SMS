@@ -498,6 +498,7 @@ public partial class OrganizationalUsers : ComponentBase, IEventReceiver, IDispo
     public void Dispose()
     {
         EventBusDispatcher.Unregister(this);
+        _ = InvokeAsync(() => ReleaseActiveRecordLockAsync("NavigationAway"));
         _recordLockLeaseCoordinator.StopHeartbeat(BuildCurrentSessionKey());
     }
 
@@ -795,6 +796,7 @@ public partial class OrganizationalUsers : ComponentBase, IEventReceiver, IDispo
 
             if (userResult.IsFailure)
             {
+                await ReleaseActiveRecordLockAsync("EditOpenFailed").ConfigureAwait(false);
                 await ShowErrorAsyncNotification("User not found.");
                 return;
             }

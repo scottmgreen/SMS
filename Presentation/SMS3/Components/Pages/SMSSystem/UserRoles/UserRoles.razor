@@ -95,7 +95,7 @@
                                 <RadzenDataGridColumn TItem="SMSUserRole" Title="Actions" Width="200px" Sortable="false" Filterable="false">
                                     <Template Context="role">
                                         <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
-                                            @if (_currentUserService.CanUpdate("SMS_System_UserRoles"))
+                                             @if (CanManageRoleActions(role))
                                             {
                                                 <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
                                                               Click="@(() => EditRole(role.Code ?? ""))"
@@ -108,13 +108,13 @@
                                                               title="View Permissions" />
                                                 
                                             }
-                                            @if (_currentUserService.CanUpdate("SMS_System_UserRoles"))
+                                             @if (CanManageRoleActions(role))
                                             {
                                                 <RadzenButton Icon="groups" ButtonStyle="ButtonStyle.Warning" Size="ButtonSize.Small"
                                                               Click="@(() => ShowAssignedUsersDialog(role))"
                                                               title="View Assigned Users" />
                                             }
-                                            @if (_currentUserService.CanDelete("SMS_System_UserRoles"))
+                                             @if (CanDeleteRoleActions(role))
                                             {
                                                 <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small"
                                                               Disabled="@IsRoleDeleteDisabled(role)"
@@ -291,8 +291,10 @@
                                     </RadzenText>
                                     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
                                         <RadzenButton Text="Select All" Icon="check_box" Size="ButtonSize.Small" 
+                                                    Disabled="@IsFixedNoAccessRole(_currentEditRole)"
                                                     Click="@(() => ToggleAllEditPermissions(true))" />
                                         <RadzenButton Text="Clear All" Icon="check_box_outline_blank" Size="ButtonSize.Small" Variant="Variant.Outlined"
+                                                    Disabled="@IsFixedNoAccessRole(_currentEditRole)"
                                                     Click="@(() => ToggleAllEditPermissions(false))" />
                                     </RadzenStack>
                                 </RadzenStack>
@@ -307,37 +309,39 @@
                                         <RadzenDataGridColumn TItem="string" Title="Create" Width="10%">
                                             <Template Context="module">
                                                 <div class="d-flex justify-content-center">
-                                                    <RadzenCheckBox @bind-Value="@_editRole.CreatePermissions[module]" Name="@($"create_{module}")" />
+                                                     <RadzenCheckBox @bind-Value="@_editRole.CreatePermissions[module]" Name="@($"create_{module}")" Disabled="@IsFixedNoAccessRole(_currentEditRole)" />
                                                 </div>
                                             </Template>
                                         </RadzenDataGridColumn>
                                         <RadzenDataGridColumn TItem="string" Title="Read" Width="10%">
                                             <Template Context="module">
                                                 <div class="d-flex justify-content-center">
-                                                    <RadzenCheckBox @bind-Value="@_editRole.ReadPermissions[module]" Name="@($"read_{module}")" />
+                                                     <RadzenCheckBox @bind-Value="@_editRole.ReadPermissions[module]" Name="@($"read_{module}")" Disabled="@IsFixedNoAccessRole(_currentEditRole)" />
                                                 </div>
                                             </Template>
                                         </RadzenDataGridColumn>
                                         <RadzenDataGridColumn TItem="string" Title="Update" Width="10%">
                                             <Template Context="module">
                                                 <div class="d-flex justify-content-center">
-                                                    <RadzenCheckBox @bind-Value="@_editRole.UpdatePermissions[module]" Name="@($"update_{module}")" />
+                                                     <RadzenCheckBox @bind-Value="@_editRole.UpdatePermissions[module]" Name="@($"update_{module}")" Disabled="@IsFixedNoAccessRole(_currentEditRole)" />
                                                 </div>
                                             </Template>
                                         </RadzenDataGridColumn>
                                         <RadzenDataGridColumn TItem="string" Title="Delete" Width="10%">
                                             <Template Context="module">
                                                 <div class="d-flex justify-content-center">
-                                                    <RadzenCheckBox @bind-Value="@_editRole.DeletePermissions[module]" Name="@($"delete_{module}")" />
+                                                     <RadzenCheckBox @bind-Value="@_editRole.DeletePermissions[module]" Name="@($"delete_{module}")" Disabled="@IsFixedNoAccessRole(_currentEditRole)" />
                                                 </div>
                                             </Template>
                                         </RadzenDataGridColumn>
                                         <RadzenDataGridColumn TItem="string" Title="Actions" Width="10%">
                                             <Template Context="module">
                                                 <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem" JustifyContent="JustifyContent.Center">
-                                                    <RadzenButton Text="All" Size="ButtonSize.ExtraSmall" ButtonStyle="ButtonStyle.Primary" 
+                                                     <RadzenButton Text="All" Size="ButtonSize.ExtraSmall" ButtonStyle="ButtonStyle.Primary" 
+                                                                Disabled="@IsFixedNoAccessRole(_currentEditRole)"
                                                                 Click="@(() => ToggleEditModulePermissions(module, true))" />
-                                                    <RadzenButton Text="None" Size="ButtonSize.ExtraSmall" Variant="Variant.Outlined" 
+                                                     <RadzenButton Text="None" Size="ButtonSize.ExtraSmall" Variant="Variant.Outlined" 
+                                                                Disabled="@IsFixedNoAccessRole(_currentEditRole)"
                                                                 Click="@(() => ToggleEditModulePermissions(module, false))" />
                                                 </RadzenStack>
                                             </Template>
