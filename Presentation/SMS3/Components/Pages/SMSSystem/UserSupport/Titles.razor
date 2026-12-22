@@ -43,12 +43,12 @@
                         @* SMS_System_UserSupport_Titles *@
                         @if (_currentUserService.CanUpdate("SMS_System_UserSupport_Titles"))
                         {
-                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall"
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
                                           Click="@(() => OpenEditModal(title))" />
                         }
                         @if (_currentUserService.CanDelete("SMS_System_UserSupport_Titles"))
                         {
-                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.ExtraSmall"
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small"
                                           Click="@(() => DeleteTitle(title))"
                                           Disabled="@IsTitleInUse(title)"
                                           title="@(IsTitleInUse(title) ? "Cannot delete: title is in use by users" : "Delete Title")" />

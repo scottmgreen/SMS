@@ -44,12 +44,12 @@
                         @* SMS_System_UserSupport_Organizations *@
                         @if (_currentUserService.CanUpdate("SMS_System_UserSupport_Organizations"))
                         {
-                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall"
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
                                           Click="@(() => OpenEditModal(organization))" />
                         }
                         @if (_currentUserService.CanDelete("SMS_System_UserSupport_Organizations"))
                         {
-                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.ExtraSmall"
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small"
                                           Click="@(() => DeleteOrganization(organization))"
                                           Disabled="@IsOrganizationInUse(organization)"
                                           title="@(IsOrganizationInUse(organization) ? "Cannot delete: organization is in use by users" : "Delete Organization")" />
